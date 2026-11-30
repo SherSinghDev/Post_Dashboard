@@ -330,10 +330,10 @@
                                                 <div class="row mb-3">
                                                     <div class="col-12">
                                                         <label class="mb-1"><strong>Profile Picture</strong></label>
-                                                        <input type="file" name="profilePicture"
-                                                            class="form-control d-none">
+                                                        <input type="file" name="profilePicture" id="file-profilePicture" class="form-control d-none" accept="image/*">
+                                                        <input type="hidden" name="remove_profilePicture" id="remove-profilePicture" value="false">
+                                                        <div id="profilePicture-preview-container" class="mt-2"></div>
                                                     </div>
-
                                                 </div>
 
                                                 <div class="row mb-3">
@@ -353,14 +353,17 @@
                                                     </div>
                                                     <div class="col-md-6">
                                                         <label class="mb-1"><strong>Upload ID Document</strong></label>
-                                                        <input type="file" name="idDocument"
-                                                            class="form-control d-none">
+                                                        <input type="file" name="idDocument" id="file-idDocument" class="form-control d-none" accept="image/*,.pdf">
+                                                        <input type="hidden" name="remove_idDocument" id="remove-idDocument" value="false">
+                                                        <div id="idDocument-preview-container" class="mt-2"></div>
                                                     </div>
                                                 </div>
 
                                                 <div class="mb-3">
                                                     <label class="mb-1"><strong>Upload Other Document</strong></label>
-                                                    <input type="file" name="otherDocument" class="form-control d-none">
+                                                    <input type="file" name="otherDocument" id="file-otherDocument" class="form-control d-none" accept="image/*,.pdf">
+                                                    <input type="hidden" name="remove_otherDocument" id="remove-otherDocument" value="false">
+                                                    <div id="otherDocument-preview-container" class="mt-2"></div>
                                                 </div>
 
                                                 <!-- Row 8: Membership & Assigned District -->
@@ -432,7 +435,9 @@
                                                     </div>
                                                     <div class="col-md-6">
                                                         <label class="mb-1"><strong>Payment Receipt</strong></label>
-                                                        <input type="file" name="receiptUrl" class="form-control d-none">
+                                                        <input type="file" name="receiptUrl" id="file-receiptUrl" class="form-control d-none" accept="image/*,.pdf">
+                                                        <input type="hidden" name="remove_receiptUrl" id="remove-receiptUrl" value="false">
+                                                        <div id="receiptUrl-preview-container" class="mt-2"></div>
                                                     </div>
                                                 </div>
 
@@ -606,41 +611,7 @@
                                             key.toLowerCase().includes('image') ||
                                             key.toLowerCase().includes('url')
                                         ) {
-                                            const previewContainerId = `${fieldName}-preview-container`;
-                                            let container = document.getElementById(previewContainerId);
-
-                                            if (!container) {
-                                                container = document.createElement('div');
-                                                container.id = previewContainerId;
-                                                container.style.marginTop = '10px';
-                                                field.insertAdjacentElement('afterend', container);
-                                            }
-
-                                            container.innerHTML = '';
-
-                                            if (value && typeof value === 'string' && (value.startsWith('http') || value.startsWith('/'))) {
-                                                const base = window.location.origin;
-                                                const url = value.startsWith('http') ? value : `${base}${value}`;
-
-                                                // 🧩 Create thumbnail image
-                                                const thumb = document.createElement('img');
-                                                thumb.src = url;
-                                                thumb.style.width = '120px';
-                                                thumb.style.height = '120px';
-                                                thumb.style.objectFit = 'cover';
-                                                thumb.style.border = '1px solid #ddd';
-                                                thumb.style.borderRadius = '6px';
-                                                thumb.style.cursor = 'pointer';
-                                                thumb.style.transition = 'transform 0.2s ease';
-                                                thumb.addEventListener('mouseenter', () => thumb.style.transform = 'scale(1.05)');
-                                                thumb.addEventListener('mouseleave', () => thumb.style.transform = 'scale(1)');
-
-                                                // Click → open full preview
-                                                thumb.addEventListener('click', () => openFullPreview(url));
-
-                                                container.appendChild(thumb);
-                                            }
-
+                                            renderImagePreviewCard(fieldName, value);
                                             return;
                                         }
 
@@ -667,6 +638,14 @@
                                 fillForm(app);
                                 if (app.payment && typeof app.payment === 'object') fillForm(app.payment, 'payment');
                                 if (app.documents && typeof app.documents === 'object') fillForm(app.documents, 'documents');
+
+                                // 🖼 Ensure preview cards for all 4 document fields are rendered with edit/delete controls
+                                ['profilePicture', 'idDocument', 'otherDocument', 'receiptUrl'].forEach(f => {
+                                    const val = (f === 'receiptUrl')
+                                        ? (app.payment && app.payment.receiptUrl ? app.payment.receiptUrl : (app.receiptUrl || ''))
+                                        : (app[f] || '');
+                                    renderImagePreviewCard(f, val);
+                                });
 
                                 // 📅 Default Validity Start to current date if not already set
                                 const now = new Date();
@@ -804,6 +783,174 @@
                         content.appendChild(link);
                     }
                 }
+
+                // 🖼 Function to render image preview card with Edit and Delete controls
+                function renderImagePreviewCard(fieldName, url) {
+                    const container = document.getElementById(`${fieldName}-preview-container`);
+                    if (!container) return;
+
+                    // Reset removal flag
+                    const removeInput = document.getElementById(`remove-${fieldName}`);
+                    if (removeInput) removeInput.value = 'false';
+
+                    const fileInput = document.getElementById(`file-${fieldName}`) || document.querySelector(`input[name="${fieldName}"][type="file"]`);
+                    if (fileInput) fileInput.value = '';
+
+                    container.innerHTML = '';
+
+                    if (url && typeof url === 'string' && (url.startsWith('http') || url.startsWith('/'))) {
+                        const base = window.location.origin;
+                        const fullUrl = url.startsWith('http') ? url : `${base}${url}`;
+                        const fileName = url.split('/').pop() || 'Document';
+                        const isPdf = url.toLowerCase().endsWith('.pdf');
+
+                        container.innerHTML = `
+                            <div class="d-flex align-items-center gap-3 p-2 border rounded bg-light flex-wrap image-card" id="card-${fieldName}" data-original-url="${fullUrl}">
+                                <div class="position-relative">
+                                    ${isPdf ? `
+                                        <div class="rounded border shadow-sm p-2 bg-white d-flex flex-column align-items-center justify-content-center text-danger" style="width: 90px; height: 90px; cursor: pointer;" onclick="openFullPreview('${fullUrl}')" title="Click to view PDF">
+                                            <i class="fa-solid fa-file-pdf fs-1"></i>
+                                            <span style="font-size: 10px;" class="fw-bold mt-1">PDF Document</span>
+                                        </div>
+                                    ` : `
+                                        <img src="${fullUrl}" alt="${fieldName}" class="rounded border shadow-sm" style="width: 90px; height: 90px; object-fit: cover; cursor: pointer;" onclick="openFullPreview('${fullUrl}')" title="Click to view full image">
+                                        <span class="badge bg-dark position-absolute bottom-0 start-0 m-1 opacity-75" style="font-size: 9px;">Preview</span>
+                                    `}
+                                </div>
+                                <div class="d-flex flex-column gap-2 flex-grow-1">
+                                    <div class="small fw-bold text-truncate text-dark" style="max-width: 220px;" title="${fileName}">${fileName}</div>
+                                    <div class="d-flex gap-2 flex-wrap">
+                                        <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2 btn-edit-image" data-field="${fieldName}" title="Replace this file">
+                                            <i class="fa-solid fa-pen-to-square me-1"></i>Change File
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2 btn-delete-image" data-field="${fieldName}" title="Delete this file">
+                                            <i class="fa-solid fa-trash me-1"></i>Delete
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        container.innerHTML = `
+                            <div class="p-2 border rounded border-dashed bg-light d-flex align-items-center justify-content-between flex-wrap gap-2" id="card-${fieldName}" data-original-url="">
+                                <div class="d-flex align-items-center gap-2 text-muted small">
+                                    <i class="fa-regular fa-image fs-4"></i>
+                                    <span>No file uploaded</span>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-primary py-1 px-3 btn-edit-image" data-field="${fieldName}">
+                                    <i class="fa-solid fa-upload me-1"></i>Upload File
+                                </button>
+                            </div>
+                        `;
+                    }
+                }
+
+                // 🖼 Edit/Change Image: trigger file picker
+                $(document).on('click', '.btn-edit-image', function() {
+                    const fieldName = $(this).data('field');
+                    const input = document.getElementById(`file-${fieldName}`) || document.querySelector(`input[name="${fieldName}"][type="file"]`);
+                    if (input) input.click();
+                });
+
+                // 🖼 Handle new file selection
+                $(document).on('change', 'input[type="file"]', function(e) {
+                    const fieldName = $(this).attr('name');
+                    if (!['profilePicture', 'idDocument', 'otherDocument', 'receiptUrl'].includes(fieldName)) return;
+
+                    const file = e.target.files && e.target.files[0];
+                    const container = document.getElementById(`${fieldName}-preview-container`);
+                    if (!container) return;
+
+                    const removeInput = document.getElementById(`remove-${fieldName}`);
+                    if (removeInput) removeInput.value = 'false';
+
+                    if (file) {
+                        const isPdf = file.name.toLowerCase().endsWith('.pdf');
+                        const tempUrl = URL.createObjectURL(file);
+                        const card = document.getElementById(`card-${fieldName}`);
+                        const originalUrl = card ? card.getAttribute('data-original-url') : '';
+
+                        container.innerHTML = `
+                            <div class="d-flex align-items-center gap-3 p-2 border border-primary rounded bg-light flex-wrap image-card" id="card-${fieldName}" data-original-url="${originalUrl || ''}">
+                                <div class="position-relative">
+                                    ${isPdf ? `
+                                        <div class="rounded border shadow-sm p-2 bg-white d-flex flex-column align-items-center justify-content-center text-danger" style="width: 90px; height: 90px; cursor: pointer;" onclick="openFullPreview('${tempUrl}')" title="Click to view PDF">
+                                            <i class="fa-solid fa-file-pdf fs-1"></i>
+                                            <span style="font-size: 10px;" class="fw-bold mt-1">New PDF</span>
+                                        </div>
+                                    ` : `
+                                        <img src="${tempUrl}" alt="${fieldName}" class="rounded border shadow-sm" style="width: 90px; height: 90px; object-fit: cover; cursor: pointer;" onclick="openFullPreview('${tempUrl}')" title="Click to view full image">
+                                        <span class="badge bg-primary position-absolute bottom-0 start-0 m-1" style="font-size: 9px;">New</span>
+                                    `}
+                                </div>
+                                <div class="d-flex flex-column gap-2 flex-grow-1">
+                                    <div class="small fw-bold text-truncate text-primary" style="max-width: 220px;" title="${file.name}">
+                                        <i class="fa-solid fa-file-arrow-up me-1"></i>${file.name}
+                                    </div>
+                                    <div class="d-flex gap-2 flex-wrap">
+                                        <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2 btn-edit-image" data-field="${fieldName}">
+                                            <i class="fa-solid fa-pen-to-square me-1"></i>Change File
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2 btn-cancel-new-image" data-field="${fieldName}" data-original="${originalUrl || ''}">
+                                            <i class="fa-solid fa-xmark me-1"></i>Cancel
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                });
+
+                // 🖼 Cancel new selection and revert back to original (or empty)
+                $(document).on('click', '.btn-cancel-new-image', function() {
+                    const fieldName = $(this).data('field');
+                    const originalUrl = $(this).data('original');
+                    const input = document.getElementById(`file-${fieldName}`) || document.querySelector(`input[name="${fieldName}"][type="file"]`);
+                    if (input) input.value = '';
+                    renderImagePreviewCard(fieldName, originalUrl || '');
+                });
+
+                // 🗑 Delete Image (marks remove flag as true)
+                $(document).on('click', '.btn-delete-image', function() {
+                    const fieldName = $(this).data('field');
+                    const card = document.getElementById(`card-${fieldName}`);
+                    const originalUrl = card ? card.getAttribute('data-original-url') : '';
+
+                    const removeInput = document.getElementById(`remove-${fieldName}`);
+                    if (removeInput) removeInput.value = 'true';
+
+                    const input = document.getElementById(`file-${fieldName}`) || document.querySelector(`input[name="${fieldName}"][type="file"]`);
+                    if (input) input.value = '';
+
+                    const container = document.getElementById(`${fieldName}-preview-container`);
+                    if (!container) return;
+
+                    container.innerHTML = `
+                        <div class="p-2 border rounded bg-danger-subtle border-danger d-flex align-items-center justify-content-between flex-wrap gap-2" id="card-${fieldName}" data-original-url="${originalUrl || ''}">
+                            <div class="d-flex align-items-center gap-2 text-danger small">
+                                <i class="fa-solid fa-trash-can fs-5"></i>
+                                <span class="fw-semibold">File marked for deletion</span>
+                            </div>
+                            <div class="d-flex gap-2">
+                                ${originalUrl ? `
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-1 px-2 btn-undo-delete" data-field="${fieldName}" data-original="${originalUrl}">
+                                    <i class="fa-solid fa-rotate-left me-1"></i>Undo
+                                </button>
+                                ` : ''}
+                                <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2 btn-edit-image" data-field="${fieldName}">
+                                    <i class="fa-solid fa-upload me-1"></i>Upload New
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                // ↩️ Undo Delete
+                $(document).on('click', '.btn-undo-delete', function() {
+                    const fieldName = $(this).data('field');
+                    const originalUrl = $(this).data('original');
+                    renderImagePreviewCard(fieldName, originalUrl);
+                });
 
 
 

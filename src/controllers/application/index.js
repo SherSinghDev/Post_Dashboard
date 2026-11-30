@@ -952,16 +952,58 @@ router.post(
         appUser = await rojgaar.findOne({ _id: req.params.id }).select('-approveStatus -_id -__v -createdAt');
       }
 
-      // extract file paths safely
-      const profilePicture = req.files && req.files['profilePicture'] ? `/uploads/documents/${req.files['profilePicture'][0].filename}` : (appUser ? appUser.profilePicture : '');
-      const idDocument = req.files && req.files['idDocument'] ? `/uploads/documents/${req.files['idDocument'][0].filename}` : (appUser ? appUser.idDocument : '');
-      const otherDocument = req.files && req.files['otherDocument'] ? `/uploads/documents/${req.files['otherDocument'][0].filename}` : (appUser ? appUser.otherDocument : '');
-      const receiptUrl = req.files && req.files['receiptUrl'] ? `/uploads/documents/${req.files['receiptUrl'][0].filename}` : (appUser && appUser.payment ? appUser.payment.receiptUrl : '');
+      // extract file paths safely, taking into account new uploads, existing files, and admin deletions
+      let profilePicture = '';
+      if (req.files && req.files['profilePicture']) {
+        profilePicture = `/uploads/documents/${req.files['profilePicture'][0].filename}`;
+      } else if (req.body.remove_profilePicture === 'true') {
+        profilePicture = '';
+      } else {
+        profilePicture = appUser ? (appUser.profilePicture || '') : '';
+      }
+
+      let idDocument = '';
+      if (req.files && req.files['idDocument']) {
+        idDocument = `/uploads/documents/${req.files['idDocument'][0].filename}`;
+      } else if (req.body.remove_idDocument === 'true') {
+        idDocument = '';
+      } else {
+        idDocument = appUser ? (appUser.idDocument || '') : '';
+      }
+
+      let otherDocument = '';
+      if (req.files && req.files['otherDocument']) {
+        otherDocument = `/uploads/documents/${req.files['otherDocument'][0].filename}`;
+      } else if (req.body.remove_otherDocument === 'true') {
+        otherDocument = '';
+      } else {
+        otherDocument = appUser ? (appUser.otherDocument || '') : '';
+      }
+
+      let receiptUrl = '';
+      if (req.files && req.files['receiptUrl']) {
+        receiptUrl = `/uploads/documents/${req.files['receiptUrl'][0].filename}`;
+      } else if (req.body.remove_receiptUrl === 'true') {
+        receiptUrl = '';
+      } else {
+        receiptUrl = appUser && appUser.payment ? (appUser.payment.receiptUrl || '') : '';
+      }
 
       let referralCode = "TL-" + nanoid(6).toUpperCase();
 
-      await UserApplication.findByIdAndUpdate(req.params.id, { approveStatus: "Approved" });
-      await rojgaar.findByIdAndUpdate(req.params.id, { approveStatus: "Approved" });
+      await UserApplication.findByIdAndUpdate(req.params.id, {
+        approveStatus: "Approved",
+        profilePicture,
+        idDocument,
+        otherDocument,
+        'payment.receiptUrl': receiptUrl
+      });
+      await rojgaar.findByIdAndUpdate(req.params.id, {
+        approveStatus: "Approved",
+        selfPhoto: profilePicture,
+        idProofFront: idDocument,
+        idProofBack: otherDocument
+      });
 
       // 🧩 Find the last patient entry for this formType
       const lastUser = await Users.findOne().sort({ createdAt: -1 }).select("userId")
