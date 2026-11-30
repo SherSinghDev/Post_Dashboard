@@ -489,6 +489,34 @@
                     </div>
                 </div>
 
+                <!-- Quick Actions for Stock Order Users -->
+                <div class="coordinator-actions mb-4 p-3 bg-white rounded shadow-sm border">
+                    <div class="d-flex flex-column flex-md-row align-items-center justify-content-center gap-3">
+                        <span class="fw-bold text-dark text-center" style="font-size: 15px; min-width: max-content;">
+                            <i class="fas fa-bolt text-warning fs-5 align-middle me-1"></i>
+                            Quick Actions
+                        </span>
+                        <div class="d-flex flex-wrap justify-content-center gap-2">
+                            <a href="/users/idcard/<%= user._id %>" target="_blank"
+                                class="btn btn-danger shadow-sm fw-semibold px-3 py-2 text-white">
+                                <i class="fas fa-id-card me-1"></i> ID Card
+                            </a>
+                            <a href="/users/letter/<%= user._id %>" target="_blank"
+                                class="btn btn-warning shadow-sm fw-semibold px-3 py-2">
+                                <i class="fas fa-file-alt me-1"></i> Appointment Letter
+                            </a>
+                            <a href="/users/authorityletter/<%= user._id %>" target="_blank"
+                                class="btn btn-info shadow-sm fw-semibold px-3 py-2 text-white">
+                                <i class="fas fa-file-signature me-1"></i> Authority Letter
+                            </a>
+                            <a href="/users/donation/<%= user._id %>" target="_blank"
+                                class="btn btn-primary shadow-sm fw-semibold px-3 py-2">
+                                <i class="fas fa-receipt me-1"></i> Donation Receipt
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
                 <% if (typeof userInactivity !== 'undefined' && userInactivity) { %>
                     <% const statusClass = userInactivity.remainingDays <= 15 ? 'status-danger' : ((userInactivity.remainingDays <= 30) ? 'status-warning' : 'status-safe'); %>
                     <!-- Stock Order User Inactivity & Suspension Banner -->

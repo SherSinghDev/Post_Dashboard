@@ -104,8 +104,8 @@
                                                     </div>
                                                     <% } %>
 
-                                                        <!-- Quick Actions for Coordinator -->
-                                                        <% if(user.role=="Coordinator" ){ %>
+                                                        <!-- Quick Actions for Coordinator, Single Order & Stock Order Users -->
+                                                        <% if(user.role=="Coordinator" || user.type=="singleorder" || user.type=="stockorder" || user.role=="stock_operator" || user.role=="single_order_manager" || (user.role != "Admin" && user.role != "doc")){ %>
                                                             <div
                                                                 class="coordinator-actions mb-4 p-3 bg-white rounded shadow-sm border">
                                                                 <div
