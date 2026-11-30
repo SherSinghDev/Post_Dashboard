@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Authority Letter - <%= (user.name || '').toUpperCase() %></title>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BSRF - Authority Letter</title>
+    <link rel="shortcut icon" type="image/png" href="/images/logo/logo.png">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="/css/style.css" rel="stylesheet">
+
+    <style>
+        body {
+            background-color: #f4f6f9;
+            margin: 0;
+            padding: 20px 10px 40px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #222;
+        }
+
+        .authority-letter-card {
+            width: 820px;
+            min-width: 820px;
+            margin: 0 auto;
+            background: #ffffff;
+            position: relative;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+            border-radius: 4px;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+
+        /* Letterhead Top Banner from lette.png */
+        .letter-header-slice {
+            width: 100%;
+            height: 128px;
+            position: relative;
+            overflow: hidden;
+            background: #2b124c;
+        }
+
+        .letter-header-slice img {
+            width: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            display: block;
+        }
+
+        /* Letterhead Bottom Banner from lette.png */
+        .letter-footer-slice {
+            width: 100%;
+            height: 68px;
+            position: relative;
+            overflow: hidden;
+            background: #2b124c;
+        }
+
+        .letter-footer-slice img {
+            width: 100%;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            display: block;
+        }
+
+        /* Letter Body Content */
+        .letter-body {
+            position: relative;
+            padding: 20px 45px 15px 45px;
+            background-color: #ffffff;
+        }
+
+        /* Subtle Center Watermark */
+        .letter-watermark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 380px;
+            opacity: 0.055;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .letter-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .title-block {
+            text-align: center;
+            margin-bottom: 12px;
+        }
+
+        .title-block h2 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: #2b124c;
+            text-transform: uppercase;
+            text-decoration: underline;
+            text-decoration-thickness: 2px;
+            text-underline-offset: 4px;
+        }
+
+        .title-block .tagline {
+            font-style: italic;
+            font-size: 13px;
+            color: #555;
+            font-weight: 600;
+            margin-top: 3px;
+        }
+
+        .meta-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #111;
+        }
+
+        .user-photo-box {
+            position: absolute;
+            top: 5px;
+            right: 0;
+            width: 85px;
+            height: 105px;
+            border: 2px solid #2b124c;
+            border-radius: 6px;
+            overflow: hidden;
+            background: #f8f9fa;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+            text-align: center;
+        }
+
+        .user-photo-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .subject-box {
+            background-color: #f6f3fa;
+            border-left: 4px solid #2b124c;
+            padding: 6px 12px;
+            margin: 10px 0 12px 0;
+            font-size: 13px;
+            font-weight: 700;
+            color: #2b124c;
+            width: calc(100% - 105px);
+            box-sizing: border-box;
+        }
+
+        .certify-text {
+            font-size: 12.5px;
+            line-height: 1.5;
+            text-align: justify;
+            margin-bottom: 10px;
+            color: #222;
+        }
+
+        .highlight-text {
+            color: #920000;
+            font-weight: 700;
+        }
+
+        .duties-title, .terms-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #2b124c;
+            margin: 6px 0 4px;
+            text-transform: uppercase;
+        }
+
+        ol.duties-list, ol.terms-list {
+            margin: 0 0 10px 0;
+            padding-left: 20px;
+            font-size: 12px;
+            line-height: 1.45;
+            color: #222;
+        }
+
+        ol.duties-list li, ol.terms-list li {
+            margin-bottom: 2px;
+            text-align: justify;
+        }
+
+        .details-grid {
+            border: 1px solid #d4c8e3;
+            background-color: #fbf9fd;
+            border-radius: 4px;
+            padding: 8px 14px;
+            margin: 8px 0 10px 0;
+            font-size: 12.5px;
+            line-height: 1.6;
+        }
+
+        .details-grid .grid-row {
+            display: flex;
+            margin-bottom: 2px;
+        }
+
+        .details-grid .grid-label {
+            width: 220px;
+            font-weight: 700;
+            color: #2b124c;
+        }
+
+        .details-grid .grid-val {
+            flex: 1;
+            font-weight: 600;
+            color: #111;
+        }
+
+        .official-note {
+            font-size: 11.5px;
+            font-style: italic;
+            color: #444;
+            margin-top: 4px;
+            margin-bottom: 8px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .signatory-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-top: 10px;
+            padding-top: 5px;
+            position: relative;
+        }
+
+        .seal-container {
+            text-align: center;
+        }
+
+        .seal-img {
+            height: 90px;
+            width: auto;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .seal-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: #555;
+            margin-top: 2px;
+        }
+
+        .sign-details {
+            text-align: right;
+            font-size: 12.5px;
+            color: #111;
+            line-height: 1.35;
+        }
+
+        .sign-details strong {
+            color: #2b124c;
+            font-size: 13.5px;
+        }
+
+        .contact-strip {
+            margin-top: 8px;
+            padding-top: 6px;
+            border-top: 1px dashed #ccc;
+            display: flex;
+            justify-content: space-between;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .important-footer-note {
+            background-color: #fff9e6;
+            border: 1px solid #ffeeba;
+            border-radius: 4px;
+            padding: 5px 10px;
+            font-size: 10.5px;
+            line-height: 1.35;
+            color: #856404;
+            margin-top: 8px;
+        }
+
+        /* Action Buttons Area */
+        .actions-bar {
+            width: 820px;
+            margin: 20px auto 0;
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .btn-action {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 22px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+            transition: all 0.2s ease;
+            text-decoration: none;
+        }
+
+        .btn-primary-action {
+            background-color: #2b124c;
+            color: #ffffff;
+        }
+
+        .btn-primary-action:hover {
+            background-color: #1a0833;
+            color: #ffffff;
+        }
+
+        .btn-secondary-action {
+            background-color: #0d6efd;
+            color: #ffffff;
+        }
+
+        .btn-secondary-action:hover {
+            background-color: #0b5ed7;
+            color: #ffffff;
+        }
+
+        .btn-toggle-action {
+            background-color: #6c757d;
+            color: #ffffff;
+        }
+
+        .btn-toggle-action:hover {
+            background-color: #5a6268;
+            color: #ffffff;
+        }
+
+        @media print {
+            body {
+                background: none;
+                padding: 0;
+            }
+
+            .actions-bar {
+                display: none !important;
+            }
+
+            .authority-letter-card {
+                box-shadow: none;
+                width: 100%;
+                min-width: 100%;
+                margin: 0;
+            }
+
+            @page {
+                size: A4 portrait;
+                margin: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <%
+        const today = new Date();
+        const formattedToday = today.toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        const issueDate = user.validstart ? new Date(user.validstart).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : (user.createdAt ? new Date(user.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : formattedToday);
+        const validStart = user.validstart ? new Date(user.validstart).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : formattedToday;
+        const validEnd = user.validend ? new Date(user.validend).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : new Date(today.getFullYear() + 1, today.getMonth(), today.getDate()).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+        const letterNo = 'BSRF/AL/' + (user.userId ? user.userId : (user._id ? user._id.toString().slice(-6).toUpperCase() : '001'));
+        const userName = (user.name || '').toUpperCase();
+        const relationType = user.relationType ? user.relationType : 'S/D/W of';
+        const relationWith = (user.relationWith || user.fatherName || 'N/A').toUpperCase();
+
+        let address = user.fullAddress || '';
+        if (!address) {
+            const parts = [user.village, user.block, user.district, user.state, user.pinCode].filter(Boolean);
+            address = parts.join(', ');
+        }
+        address = (address || 'N/A').toUpperCase();
+
+        const designation = (user.position || user.role || 'Authorized Representative').toUpperCase();
+        const assignedArea = (user.assignedDistrict || user.district || user.state || 'All Assigned Areas').toUpperCase() + (user.state ? ' (' + user.state.toUpperCase() + ')' : '');
+        const projectDept = user.type ? (user.type === 'singleorder' ? 'Single Order / Social Welfare' : (user.type === 'stockorder' ? 'Stock Order / Health Support' : user.type.toUpperCase())) : 'Social Welfare & Rural Development Initiatives';
+    %>
+
+    <div class="authority-letter-card" id="letter-capture-area">
+        <!-- Top Letterhead from lette.png -->
+        <div class="letter-header-slice">
+            <img src="/images/lette.png" alt="BSRF Letterhead Header">
+        </div>
+
+        <!-- Main Body -->
+        <div class="letter-body">
+            <!-- Center Watermark Logo -->
+            <img src="/images/logo/logo.png" alt="BSRF Watermark" class="letter-watermark">
+
+            <div class="letter-content">
+                <!-- User Photograph (Right Top) -->
+                <div class="user-photo-box">
+                    <img src="<%= user.profilePicture ? user.profilePicture : '/images/profile/profile.png' %>" alt="User Photo" onerror="this.src='/images/profile/profile.png'">
+                </div>
+
+                <!-- Document Title -->
+                <div class="title-block">
+                    <h2 id="doc-title-en">AUTHORITY LETTER</h2>
+                    <h2 id="doc-title-hi" style="display: none;">प्राधिकार पत्र (AUTHORITY LETTER)</h2>
+                    <div class="tagline">“Seva Hi Pehchaan”</div>
+                </div>
+
+                <!-- Meta Row: Letter No & Date -->
+                <div class="meta-row" style="width: calc(100% - 105px);">
+                    <div>
+                        <span id="lbl-letterno-en">Letter No.:</span>
+                        <span id="lbl-letterno-hi" style="display: none;">पत्र क्रमांक:</span>
+                        <strong class="highlight-text ms-1"><%= letterNo %></strong>
+                    </div>
+                    <div>
+                        <span id="lbl-date-en">Date:</span>
+                        <span id="lbl-date-hi" style="display: none;">दिनांक:</span>
+                        <strong class="ms-1"><%= issueDate %></strong>
+                    </div>
+                </div>
+
+                <!-- Subject -->
+                <div class="subject-box">
+                    <span id="subj-en">Subject: Appointment and Authorization of an Official Representative of BSRF</span>
+                    <span id="subj-hi" style="display: none;">विषय: बी.एस.आर.एफ. (BSRF) के आधिकारिक प्रतिनिधि की नियुक्ति एवं प्राधिकार पत्र</span>
+                </div>
+
+                <!-- English Content Container -->
+                <div id="content-container-en">
+                    <!-- Certification Paragraph -->
+                    <p class="certify-text">
+                        This is to certify that <strong>Mr./Ms. <span class="highlight-text"><%= userName %></span></strong>, 
+                        <%= relationType %> <strong><%= relationWith %></strong>, 
+                        Resident of <strong><%= address %></strong>, 
+                        is hereby authorized by <strong>Binupur Seva Research Foundation (BSRF)</strong> to work as an <strong>Authorized Representative</strong> of the Foundation.
+                    </p>
+
+                    <!-- Permitted Duties -->
+                    <div class="duties-title">The authorized representative is permitted to perform the following duties on behalf of the Foundation:</div>
+                    <ol class="duties-list">
+                        <li>Represent BSRF in the assigned geographical area.</li>
+                        <li>Promote and communicate the Foundation's social welfare projects and initiatives.</li>
+                        <li>Conduct field surveys, awareness campaigns and beneficiary registrations.</li>
+                        <li>Provide information regarding the Foundation's projects and services to the public.</li>
+                        <li>Build, coordinate and supervise the assigned team.</li>
+                        <li>Perform field-related and office-related activities as directed by the Foundation.</li>
+                        <li>Participate in official meetings, programs and activities on behalf of BSRF.</li>
+                    </ol>
+
+                    <!-- Designation & Assignment Details -->
+                    <div class="details-grid">
+                        <div class="grid-row">
+                            <div class="grid-label">Authorized Designation:</div>
+                            <div class="grid-val"><span class="highlight-text"><%= designation %></span></div>
+                        </div>
+                        <div class="grid-row">
+                            <div class="grid-label">Assigned State/District/Area:</div>
+                            <div class="grid-val"><%= userArea %></div>
+                        </div>
+                        <div class="grid-row">
+                            <div class="grid-label">Project/Department:</div>
+                            <div class="grid-val"><%= projectDept %></div>
+                        </div>
+                        <div class="grid-row">
+                            <div class="grid-label">Validity:</div>
+                            <div class="grid-val">From <strong><%= validStart %></strong> To <strong><%= validEnd %></strong></div>
+                        </div>
+                    </div>
+
+                    <!-- Terms & Conditions -->
+                    <div class="terms-title">TERMS & CONDITIONS</div>
+                    <ol class="terms-list">
+                        <li>The authorized representative must strictly follow the rules, policies and instructions of BSRF.</li>
+                        <li>The representative shall not enter into any financial or legal agreement on behalf of the Foundation without prior written approval.</li>
+                        <li>The representative shall not misuse the Foundation's name, identity, logo or official documents.</li>
+                        <li>No false promises, unauthorized financial collections or misleading representations shall be permitted.</li>
+                        <li>This authorization is valid only for the duties and responsibilities specified by the Foundation.</li>
+                        <li>BSRF reserves the right to suspend or cancel this authorization at any time.</li>
+                    </ol>
+
+                    <div class="official-note">
+                        This letter is officially issued by the Foundation for organizational and operational purposes.
+                    </div>
+                </div>
+
+                <!-- Hindi Content Container (Hidden by default) -->
+                <div id="content-container-hi" style="display: none;">
+                    <!-- Certification Paragraph -->
+                    <p class="certify-text">
+                        प्रमाणित किया जाता है कि <strong>श्री/सुश्री <span class="highlight-text"><%= userName %></span></strong>, 
+                        <%= relationType %> <strong><%= relationWith %></strong>, 
+                        निवासी <strong><%= address %></strong>, 
+                        को <strong>बीनूपुर सेवा रिसर्च फाउंडेशन (BSRF)</strong> द्वारा संस्था के <strong>अधिकृत प्रतिनिधि (Authorized Representative)</strong> के रूप में कार्य करने हेतु अधिकृत किया जाता है।
+                    </p>
+
+                    <!-- Permitted Duties -->
+                    <div class="duties-title">अधिकृत प्रतिनिधि को संस्था की ओर से निम्नलिखित कार्यों को निष्पादित करने की अनुमति प्रदान की जाती है:</div>
+                    <ol class="duties-list">
+                        <li>निर्धारित भौगोलिक क्षेत्र में BSRF का प्रतिनिधित्व करना।</li>
+                        <li>संस्था की सामाजिक कल्याणकारी परियोजनाओं एवं पहलों का प्रचार एवं संचार करना।</li>
+                        <li>फील्ड सर्वेक्षण, जागरूकता अभियान तथा लाभार्थियों का पंजीकरण करना।</li>
+                        <li>जनसामान्य को संस्था की परियोजनाओं एवं सेवाओं से संबंधित जानकारी उपलब्ध कराना।</li>
+                        <li>आवंटित टीम का निर्माण, समन्वय एवं पर्यवेक्षण करना।</li>
+                        <li>संस्था के निर्देशानुसार फील्ड एवं कार्यालय से संबंधित गतिविधियों का संपादन करना।</li>
+                        <li>BSRF की ओर से आधिकारिक बैठकों, कार्यक्रमों एवं गतिविधियों में भाग लेना।</li>
+                    </ol>
+
+                    <!-- Designation & Assignment Details -->
+                    <div class="details-grid">
+                        <div class="grid-row">
+                            <div class="grid-label">अधिकृत पद (Designation):</div>
+                            <div class="grid-val"><span class="highlight-text"><%= designation %></span></div>
+                        </div>
+                        <div class="grid-row">
+                            <div class="grid-label">आवंटित क्षेत्र (Area):</div>
+                            <div class="grid-val"><%= userArea %></div>
+                        </div>
+                        <div class="grid-row">
+                            <div class="grid-label">परियोजना/विभाग (Department):</div>
+                            <div class="grid-val"><%= projectDept %></div>
+                        </div>
+                        <div class="grid-row">
+                            <div class="grid-label">वैधता अवधि (Validity):</div>
+                            <div class="grid-val">दिनांक <strong><%= validStart %></strong> से <strong><%= validEnd %></strong> तक</div>
+                        </div>
+                    </div>
+
+                    <!-- Terms & Conditions -->
+                    <div class="terms-title">नियम एवं शर्तें (TERMS & CONDITIONS)</div>
+                    <ol class="terms-list">
+                        <li>अधिकृत प्रतिनिधि को BSRF के सभी नियमों, नीतियों एवं दिशा-निर्देशों का कड़ाई से पालन करना अनिवार्य होगा।</li>
+                        <li>प्रतिनिधि संस्था की पूर्व लिखित अनुमति के बिना संस्था की ओर से कोई भी वित्तीय या कानूनी अनुबंध नहीं करेगा।</li>
+                        <li>संस्था के नाम, पहचान, लोगो अथवा आधिकारिक दस्तावेजों का किसी भी प्रकार से दुरुपयोग नहीं किया जाएगा।</li>
+                        <li>कोई भी भ्रामक आश्वासन, अनाधिकृत वित्तीय वसूली अथवा गलत प्रतिनिधित्व पूर्णतः वर्जित है।</li>
+                        <li>यह प्राधिकार केवल संस्था द्वारा सौंपे गए विशिष्ट कर्तव्यों एवं उत्तरदायित्वों हेतु ही मान्य है।</li>
+                        <li>BSRF को किसी भी समय इस प्राधिकार को निलंबित या रद्द करने का पूर्ण अधिकार सुरक्षित है।</li>
+                    </ol>
+
+                    <div class="official-note">
+                        यह पत्र संस्था द्वारा संगठनात्मक एवं परिचालनात्मक उद्देश्यों हेतु आधिकारिक रूप से जारी किया गया है।
+                    </div>
+                </div>
+
+                <!-- Signatory & Stamp Section -->
+                <div class="signatory-row">
+                    <div class="seal-container">
+                        <img src="/images/idcard/seal.webp" alt="Official Stamp & Seal" class="seal-img">
+                        <div class="seal-label">Official Stamp & Seal</div>
+                    </div>
+
+                    <div class="sign-details">
+                        <div style="font-weight: 700; color: #2b124c; margin-bottom: 2px;">FOR BINUPUR SEVA RESEARCH FOUNDATION (BSRF)</div>
+                        <div style="font-size: 11.5px; color: #666; margin-bottom: 12px;">Authorized Signatory</div>
+                        <strong>Ravi Kant Kaushal</strong><br>
+                        <span>Director</span><br>
+                        <span style="font-size: 11px; color: #555;">Binupur Seva Research Foundation</span>
+                    </div>
+                </div>
+
+                <!-- Contact & Website Strip -->
+                <div class="contact-strip">
+                    <div><strong>Contact:</strong> +91-9403893297</div>
+                    <div><strong>Website:</strong> www.bsrfindia.com</div>
+                    <div><strong>Email:</strong> info@bsrfindia.com</div>
+                </div>
+
+                <!-- Important Note as specified -->
+                <div class="important-footer-note">
+                    <strong>Important:</strong> Issue a separate Authority Letter to each team member with their photograph, designation, assigned area, letter number and validity period. This will help maintain proper official records and accountability.
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Letterhead from lette.png -->
+        <div class="letter-footer-slice">
+            <img src="/images/lette.png" alt="BSRF Letterhead Footer">
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="actions-bar">
+        <button type="button" class="btn-action btn-toggle-action" id="btn-toggle-lang" onclick="toggleLanguage()">
+            <i class="fa-solid fa-language"></i> Switch to Hindi
+        </button>
+        <button type="button" class="btn-action btn-secondary-action" onclick="window.print()">
+            <i class="fa-solid fa-print"></i> Print / Save as PDF
+        </button>
+        <button type="button" class="btn-action btn-primary-action" id="btn-download-png" onclick="downloadImage()">
+            <i class="fa-solid fa-download"></i> Download PNG
+        </button>
+    </div>
+
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <script>
+        let isHindi = false;
+        function toggleLanguage() {
+            isHindi = !isHindi;
+            const toggleBtn = document.getElementById('btn-toggle-lang');
+            
+            if (isHindi) {
+                document.getElementById('doc-title-en').style.display = 'none';
+                document.getElementById('doc-title-hi').style.display = 'block';
+
+                document.getElementById('lbl-letterno-en').style.display = 'none';
+                document.getElementById('lbl-letterno-hi').style.display = 'inline';
+
+                document.getElementById('lbl-date-en').style.display = 'none';
+                document.getElementById('lbl-date-hi').style.display = 'inline';
+
+                document.getElementById('subj-en').style.display = 'none';
+                document.getElementById('subj-hi').style.display = 'inline';
+
+                document.getElementById('content-container-en').style.display = 'none';
+                document.getElementById('content-container-hi').style.display = 'block';
+
+                toggleBtn.innerHTML = '<i class="fa-solid fa-language"></i> Switch to English';
+            } else {
+                document.getElementById('doc-title-hi').style.display = 'none';
+                document.getElementById('doc-title-en').style.display = 'block';
+
+                document.getElementById('lbl-letterno-hi').style.display = 'none';
+                document.getElementById('lbl-letterno-en').style.display = 'inline';
+
+                document.getElementById('lbl-date-hi').style.display = 'none';
+                document.getElementById('lbl-date-en').style.display = 'inline';
+
+                document.getElementById('subj-hi').style.display = 'none';
+                document.getElementById('subj-en').style.display = 'inline';
+
+                document.getElementById('content-container-hi').style.display = 'none';
+                document.getElementById('content-container-en').style.display = 'block';
+
+                toggleBtn.innerHTML = '<i class="fa-solid fa-language"></i> Switch to Hindi';
+            }
+        }
+
+        const captureElement = document.getElementById("letter-capture-area");
+        const fileName = '<%= userName %>_Authority_Letter.png';
+
+        function downloadImage() {
+            const btn = document.getElementById('btn-download-png');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generating...';
+            btn.disabled = true;
+
+            html2canvas(captureElement, {
+                scale: 2, // High resolution capture
+                useCORS: true,
+                allowTaint: true,
+                backgroundColor: '#ffffff'
+            }).then(canvas => {
+                const a = document.createElement("a");
+                a.href = canvas.toDataURL("image/png");
+                a.download = fileName;
+                a.click();
+            }).catch(err => {
+                console.error("Error generating image:", err);
+                alert("Failed to download image. You can use 'Print / Save as PDF' instead.");
+            }).finally(() => {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            });
+        }
+    </script>
+</body>
+
+</html>

@@ -173,6 +173,23 @@ router.get('/letter/:id', async (req, res) => {
     }
 })
 
+router.get('/authorityletter/:id', async (req, res) => {
+    if (req.session.userId) {
+        try {
+            let user = await Users.findOne({ _id: req.params.id });
+            if (!user) {
+                return res.status(404).send('User not found');
+            }
+            res.render('authorityletter', { user });
+        } catch (error) {
+            console.log(error);
+            res.status(500).send('Internal Server Error');
+        }
+    } else {
+        res.redirect('/auth/login');
+    }
+});
+
 router.get('/certificate/:id', async (req, res) => {
     if (req.session.userId) {
         try {
