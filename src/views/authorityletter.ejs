@@ -393,7 +393,8 @@
         address = (address || 'N/A').toUpperCase();
 
         const designation = (user.position || user.role || 'Authorized Representative').toUpperCase();
-        const assignedArea = (user.assignedDistrict || user.district || user.state || 'All Assigned Areas').toUpperCase() + (user.state ? ' (' + user.state.toUpperCase() + ')' : '');
+        const userArea = (user.assignedDistrict || user.district || user.state || 'All Assigned Areas').toUpperCase() + (user.state ? ' (' + user.state.toUpperCase() + ')' : '');
+        const assignedArea = userArea;
         const projectDept = user.type ? (user.type === 'singleorder' ? 'Single Order / Social Welfare' : (user.type === 'stockorder' ? 'Stock Order / Health Support' : user.type.toUpperCase())) : 'Social Welfare & Rural Development Initiatives';
     %>
 
