@@ -1182,6 +1182,74 @@ router.post(
   }
 );
 
+// ===== UPDATE PAYMENT RECEIPT DIRECTLY FROM TABLE =====
+router.post('/receipt/update/:id', upload.single('receiptUrl'), async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: 'No receipt file uploaded.' });
+    }
+    const receiptUrl = `/uploads/documents/${req.file.filename}`;
 
+    let app = await UserApplication.findByIdAndUpdate(
+      id,
+      { 'payment.receiptUrl': receiptUrl },
+      { new: true }
+    );
+
+    if (!app) {
+      app = await rojgaar.findByIdAndUpdate(
+        id,
+        { 'payment.receiptUrl': receiptUrl },
+        { new: true }
+      );
+    }
+
+    if (!app) {
+      return res.status(404).json({ success: false, message: 'Application not found.' });
+    }
+
+    res.json({
+      success: true,
+      message: 'Payment receipt updated successfully!',
+      receiptUrl
+    });
+  } catch (error) {
+    console.error('Error updating receipt:', error);
+    res.status(500).json({ success: false, message: 'Server error updating receipt.', error: error.message });
+  }
+});
+
+// ===== DELETE PAYMENT RECEIPT DIRECTLY FROM TABLE =====
+router.post('/receipt/delete/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    let app = await UserApplication.findByIdAndUpdate(
+      id,
+      { 'payment.receiptUrl': '' },
+      { new: true }
+    );
+
+    if (!app) {
+      app = await rojgaar.findByIdAndUpdate(
+        id,
+        { 'payment.receiptUrl': '' },
+        { new: true }
+      );
+    }
+
+    if (!app) {
+      return res.status(404).json({ success: false, message: 'Application not found.' });
+    }
+
+    res.json({
+      success: true,
+      message: 'Payment receipt deleted successfully!'
+    });
+  } catch (error) {
+    console.error('Error deleting receipt:', error);
+    res.status(500).json({ success: false, message: 'Server error deleting receipt.', error: error.message });
+  }
+});
 
 module.exports = router;
