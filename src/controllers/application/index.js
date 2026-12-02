@@ -35,6 +35,37 @@ const upload = multer({
   limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
 });
 
+// Helper to check if an email is already registered in Users or pending in UserApplication
+async function checkEmailAvailability(email) {
+  const normalizedEmail = (email || '').trim();
+  if (!normalizedEmail) {
+    return { available: false, message: 'Email address is required.' };
+  }
+  const escapedEmail = normalizedEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const emailRegex = new RegExp(`^${escapedEmail}$`, 'i');
+
+  const existingUser = await Users.findOne({ email: emailRegex });
+  if (existingUser) {
+    return {
+      available: false,
+      message: 'This email is already registered with an account. Only one account can be registered with a single email.'
+    };
+  }
+
+  const existingApp = await UserApplication.findOne({
+    email: emailRegex,
+    approveStatus: { $ne: 'Rejected' }
+  });
+  if (existingApp) {
+    return {
+      available: false,
+      message: 'An application with this email is already submitted and pending verification. Only one account can be registered with a single email.'
+    };
+  }
+
+  return { available: true };
+}
+
 // ===== POST ROUTE =====
 router.post(
   '/apply',
@@ -76,12 +107,12 @@ router.post(
         assignedDistrict
       } = req.body;
 
-      // ✅ Check if email already exists in Users collection
-      const existingUser = await Users.findOne({ email: email.toLowerCase().trim() });
-      if (existingUser) {
+      // ✅ Check if email already exists in Users or UserApplication collection
+      const emailCheck = await checkEmailAvailability(email);
+      if (!emailCheck.available) {
         return res.status(400).json({
           created: false,
-          message: 'This email is already registered as a user. Please use a different email or contact support.'
+          message: emailCheck.message
         });
       }
 
@@ -257,6 +288,17 @@ router.get('/all', async (req, res) => {
   let data = await UserApplication.find()
   res.json(data)
 })
+
+router.post('/check-email', async (req, res) => {
+  try {
+    const { email } = req.body;
+    const result = await checkEmailAvailability(email);
+    return res.json(result);
+  } catch (err) {
+    console.error('Error checking email availability:', err);
+    res.status(500).json({ available: false, message: 'Server error checking email.' });
+  }
+});
 
 router.post('/check-district-head', async (req, res) => {
   try {
@@ -946,6 +988,16 @@ router.post(
 
       console.log(req.body);
 
+      if (email && email.trim()) {
+        const escapedEmail = email.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const duplicateUser = await Users.findOne({ email: new RegExp(`^${escapedEmail}$`, 'i') });
+        if (duplicateUser) {
+          return res.status(400).json({
+            success: false,
+            message: 'This email is already registered to an existing verified user. Only one account can be registered with a single email.'
+          });
+        }
+      }
 
       let appUser = await UserApplication.findOne({ _id: req.params.id }).select('-approveStatus -_id -__v -createdAt');
       if (!appUser) {
