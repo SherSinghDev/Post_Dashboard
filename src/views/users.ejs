@@ -178,7 +178,7 @@
 																				</td>
 																				<td>
 																					<%= new
-																						Date(app.createdAt).toLocaleDateString()
+																						Date(app.createdAt).toLocaleDateString('en-GB')
 																						%>
 																				</td>
 																				<td>
@@ -218,7 +218,7 @@
 																						<span class="badge bg-light text-muted border" style="font-size: 11px;">N/A (Stock Order)</span>
 																					<% } else if (app.salaryEmailStatus === 'sent') { %>
 																						<div>
-																							<span class="badge bg-success text-white" title="<%= app.salaryEmailSentAt ? 'Sent: ' + new Date(app.salaryEmailSentAt).toLocaleString('en-IN') : 'Email Sent' %>">
+																							<span class="badge bg-success text-white" title="<%= app.salaryEmailSentAt ? 'Sent: ' + new Date(app.salaryEmailSentAt).toLocaleString('en-GB') : 'Email Sent' %>">
 																								<i class="fa-solid fa-circle-check me-1"></i>Email Sent
 																							</span>
 																							<div class="mt-1">

@@ -725,7 +725,7 @@
                                                 </td>
                                                 <td>
                                                     <div class="small text-muted">
-                                                        <%= new Date(member.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) %>
+                                                        <%= new Date(member.createdAt).toLocaleDateString('en-GB') %>
                                                     </div>
                                                 </td>
                                                 <td>
@@ -930,7 +930,7 @@
                                             <div class="row">
                                                 <div class="col-md-6">
                                                     <p class="mb-2"><strong>Membership Plan:</strong> ${u.membershipType || 'N/A'}</p>
-                                                    <p class="mb-0"><strong>Joining Date:</strong> ${new Date(u.createdAt).toLocaleDateString('en-IN')}</p>
+                                                    <p class="mb-0"><strong>Joining Date:</strong> ${new Date(u.createdAt).toLocaleDateString('en-GB')}</p>
                                                 </div>
                                                 <div class="col-md-6">
                                                     <p class="mb-2"><strong>Referred By:</strong> ${u.parentName || 'Direct'} (${u.parentDisplayId || 'N/A'})</p>
@@ -970,7 +970,7 @@
                                             <p class="mb-2"><strong>User Name:</strong> ${u.name}</p>
                                             <p class="mb-2"><strong>Hierarchy Level:</strong> Level ${u.level}</p>
                                             <p class="mb-2"><strong>Position:</strong> ${u.position || 'Member'}</p>
-                                            <p class="mb-0"><strong>Joining Date:</strong> ${new Date(u.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+                                            <p class="mb-0"><strong>Joining Date:</strong> ${new Date(u.createdAt).toLocaleDateString('en-GB')}</p>
                                         </div>
                                     </div>
 

@@ -107,8 +107,8 @@
         <img src="/images/idcard/seal.webp" style="height: 80px; width: auto;" id="sign">
         <!--<img src="userimg/IMG_20250702_150912_10172025184354.jpg" style="height: 120px; width: 100px;" id="profile">-->
         <div class="date">
-            <p id="date-en">Date - <%- new Date().toLocaleDateString() %></p>
-            <p id="date-hi" style="display:none;">दिनांक - <%- new Date().toLocaleDateString() %></p>
+            <p id="date-en">Date - <%- new Date().toLocaleDateString('en-GB') %></p>
+            <p id="date-hi" style="display:none;">दिनांक - <%- new Date().toLocaleDateString('en-GB') %></p>
         </div>
         <div class="id">
             <p id="id-en">ID No. - <%= user.userId %></p>

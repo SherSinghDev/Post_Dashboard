@@ -97,7 +97,7 @@
                                                             <%= booking.age %> / <%= booking.gender %>
                                                         </td>
                                                         <td>
-                                                            <%= new Date(booking.createdAt).toLocaleDateString() %>
+                                                            <%= new Date(booking.createdAt).toLocaleDateString('en-GB') %>
                                                         </td>
                                                         <td>
                                                             <% if(booking.status === 'Verified') { %>

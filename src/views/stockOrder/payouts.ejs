@@ -124,7 +124,7 @@
                                         <tbody>
                                             <% payoutRequests.forEach(req => { %>
                                                 <tr>
-                                                    <td><%= new Date(req.createdAt).toLocaleDateString() %></td>
+                                                    <td><%= new Date(req.createdAt).toLocaleDateString('en-GB') %></td>
                                                     <td><%= req.month %></td>
                                                     <td><strong>₹<%= req.amount + 101 %></strong></td>
                                                     <td class="text-danger"><strong>-₹101</strong></td>

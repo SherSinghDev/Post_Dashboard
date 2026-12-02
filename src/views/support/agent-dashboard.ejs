@@ -221,7 +221,7 @@
 
               <div class="ticket-meta">
                 <b>Created:</b>
-                <%= new Date(ticket.createdAt).toLocaleString() %>
+                <%= new Date(ticket.createdAt).toLocaleString('en-GB') %>
               </div>
 
               <div class="ticket-meta">
@@ -242,7 +242,7 @@
                 </div>
                 <div class="ticket-meta">
                   <b>resolvedAt:</b>
-                  <%= new Date(ticket.resolvedAt).toLocaleString() %>
+                  <%= new Date(ticket.resolvedAt).toLocaleString('en-GB') %>
                 </div>
 
                 <% } %>

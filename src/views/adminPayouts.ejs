@@ -50,7 +50,7 @@
                                         <tbody>
                                             <% payoutRequests.forEach(req => { %>
                                                 <tr>
-                                                    <td><%= new Date(req.createdAt).toLocaleString() %></td>
+                                                    <td><%= new Date(req.createdAt).toLocaleString('en-GB') %></td>
                                                     <td>
                                                         <strong><%= req.userId ? req.userId.name : 'Unknown' %></strong><br>
                                                         <small class="text-muted"><%= req.userId ? req.userId.userId : '' %></small>

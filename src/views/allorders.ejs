@@ -223,7 +223,7 @@
                                                                                     </p>
                                                                                     <p>
                                                                                         <%= new
-                                                                                            Date(app.createdAt).toLocaleString()
+                                                                                            Date(app.createdAt).toLocaleString('en-GB')
                                                                                             %>
                                                                                     </p>
                                                                                     <p>
@@ -923,7 +923,7 @@
                                                                         <h6 class="font-w600">${h.orderStatusDescription}</h6>
                                                                         <h6 class="font-w600">${h.remark}</h6>
                                                                         <h6 class="font-w600">${h.currentLocation ? h.currentLocation : ''}</h6>
-                                                                        <span class="text-primary">${new Date(h.creationDate).toLocaleString()}</span>
+                                                                        <span class="text-primary">${new Date(h.creationDate).toLocaleString('en-GB')}</span>
                                                                     </a>
                                                                 </li>
                                                             </ul>`
@@ -1081,7 +1081,7 @@
                                                                         <h6>Order Date</h6>
                                                                     </div>
                                                                     <div class="col-6">
-                                                                        <h6>${app?.track?.order_history ? new Date(app?.track?.order_history[0] ? app?.track?.order_history[0].creationDate : new Date).toLocaleString() : ''}</h6>
+                                                                        <h6>${app?.track?.order_history ? new Date(app?.track?.order_history[0] ? app?.track?.order_history[0].creationDate : new Date).toLocaleString('en-GB') : ''}</h6>
                                                                     </div>
                                                                 </div>
                                                                 <div class="row">

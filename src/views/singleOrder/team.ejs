@@ -979,7 +979,7 @@
                                                         </span>
                                                     </td>
                                                     <td class="table-sub-text small">
-                                                        <%= m.createdAt ? new Date(m.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'N/A' %>
+                                                        <%= m.createdAt ? new Date(m.createdAt).toLocaleDateString('en-GB') : 'N/A' %>
                                                     </td>
                                                     <td class="text-end">
                                                         <div class="d-inline-flex align-items-center gap-1 justify-content-end">
@@ -1105,7 +1105,7 @@
                                                     <td>
                                                         <div class="fw-bold text-primary font-monospace"><%= p.registerNo || 'N/A' %></div>
                                                         <div class="table-sub-text small">
-                                                            <%= p.createdAt ? new Date(p.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '' %>
+                                                            <%= p.createdAt ? new Date(p.createdAt).toLocaleDateString('en-GB') : '' %>
                                                         </div>
                                                     </td>
                                                     <td>
@@ -1408,7 +1408,7 @@
             document.getElementById('mLocation').textContent = (city || '') + (state ? ', ' + state : '');
             document.getElementById('mRefName').textContent = refName || 'Direct';
             document.getElementById('mRefPos').textContent = refPos || '';
-            document.getElementById('mDate').textContent = dateStr ? new Date(dateStr).toLocaleString('en-IN') : '';
+            document.getElementById('mDate').textContent = dateStr ? new Date(dateStr).toLocaleString('en-GB') : '';
 
             new bootstrap.Modal(document.getElementById('patientQuickModal')).show();
         }

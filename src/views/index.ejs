@@ -510,7 +510,7 @@
                                                                                     </h3>
                                                                                     <div class="small opacity-75 mt-1" style="font-size: 11.5px;">
                                                                                         <% if (typeof userInactivity !== 'undefined' && userInactivity && userInactivity.lastActivityDate) { %>
-                                                                                            Last Activity: <%= new Date(userInactivity.lastActivityDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) %>
+                                                                                            Last Activity: <%= new Date(userInactivity.lastActivityDate).toLocaleDateString('en-GB') %>
                                                                                         <% } else { %>
                                                                                             No recent patient or stock activity
                                                                                         <% } %>
