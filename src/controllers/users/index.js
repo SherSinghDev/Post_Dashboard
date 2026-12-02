@@ -394,12 +394,15 @@ router.post(
 
 
             // extract file paths safely
-            const profilePicture = req.body.remove_profilePicture ? null : (req.files['profilePicture'] ? `/uploads/documents/${req.files['profilePicture'][0].filename}` : appUser.profilePicture);
-            const idDocument = req.body.remove_idDocument ? null : (req.files['idDocument'] ? `/uploads/documents/${req.files['idDocument'][0].filename}` : appUser.idDocument);
-            const otherDocument = req.body.remove_otherDocument ? null : (req.files['otherDocument'] ? `/uploads/documents/${req.files['otherDocument'][0].filename}` : appUser.otherDocument);
-            const receiptUrl = req.body.remove_receiptUrl ? null : (req.files['receiptUrl'] ? `/uploads/documents/${req.files['receiptUrl'][0].filename}` : appUser.receiptUrl);
+            const profilePicture = (req.body.remove_profilePicture === 'true') ? null : (req.files && req.files['profilePicture'] ? `/uploads/documents/${req.files['profilePicture'][0].filename}` : appUser.profilePicture);
+            const idDocument = (req.body.remove_idDocument === 'true') ? null : (req.files && req.files['idDocument'] ? `/uploads/documents/${req.files['idDocument'][0].filename}` : appUser.idDocument);
+            const otherDocument = (req.body.remove_otherDocument === 'true') ? null : (req.files && req.files['otherDocument'] ? `/uploads/documents/${req.files['otherDocument'][0].filename}` : appUser.otherDocument);
+            const existingReceipt = appUser && appUser.payment ? appUser.payment.receiptUrl : null;
+            const receiptUrl = (req.body.remove_receiptUrl === 'true') ? null : (req.files && req.files['receiptUrl'] ? `/uploads/documents/${req.files['receiptUrl'][0].filename}` : existingReceipt);
+            const finalPaymentMode = paymentMode || (appUser && appUser.payment ? appUser.payment.mode : undefined);
 
-
+            const paymentObj = { receiptUrl };
+            if (finalPaymentMode) paymentObj.mode = finalPaymentMode;
 
             // create a new application document
             let newApplication = await Users.updateOne({ _id: req.params.id }, {
@@ -437,10 +440,7 @@ router.post(
                 assignedDistrict,
                 parentUser,
                 role: "Coordinator",
-                payment: {
-                    mode: paymentMode,
-                    receiptUrl
-                }
+                payment: paymentObj
             })
 
             // console.log(newApplication);
@@ -461,6 +461,55 @@ router.post(
         }
     }
 );
+
+// ===== UPDATE PAYMENT RECEIPT DIRECTLY FROM VERIFIED USERS TABLE =====
+router.post('/receipt/update/:id', upload.single('receiptUrl'), async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!req.file) {
+            return res.status(400).json({ success: false, message: 'No receipt file uploaded.' });
+        }
+        const receiptUrl = `/uploads/documents/${req.file.filename}`;
+        const updatedUser = await Users.findByIdAndUpdate(
+            id,
+            { 'payment.receiptUrl': receiptUrl },
+            { new: true }
+        );
+        if (!updatedUser) {
+            return res.status(404).json({ success: false, message: 'User not found.' });
+        }
+        res.json({
+            success: true,
+            message: 'Payment receipt updated successfully!',
+            receiptUrl
+        });
+    } catch (error) {
+        console.error('Error updating user receipt:', error);
+        res.status(500).json({ success: false, message: 'Server error updating receipt.', error: error.message });
+    }
+});
+
+// ===== DELETE PAYMENT RECEIPT DIRECTLY FROM VERIFIED USERS TABLE =====
+router.post('/receipt/delete/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const updatedUser = await Users.findByIdAndUpdate(
+            id,
+            { 'payment.receiptUrl': '' },
+            { new: true }
+        );
+        if (!updatedUser) {
+            return res.status(404).json({ success: false, message: 'User not found.' });
+        }
+        res.json({
+            success: true,
+            message: 'Payment receipt deleted successfully!'
+        });
+    } catch (error) {
+        console.error('Error deleting user receipt:', error);
+        res.status(500).json({ success: false, message: 'Server error deleting receipt.', error: error.message });
+    }
+});
 
 
 
