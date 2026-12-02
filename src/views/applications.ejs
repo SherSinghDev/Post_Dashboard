@@ -17,8 +17,12 @@
                                 <div class="container">
                                     <div class="d-flex justify-content-between mb-4 flex-wrap">
                                         <div class="input-group w-auto mb-2 mb-xxl-0">
-                                            <input type="text" placeholder="Search by name, city, or mobile"
+                                            <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
+                                            <input type="text" placeholder="Search by name, email, city, mobile, or parent..."
                                                 class="form-control search-input" style="width: 300px;">
+                                            <button type="button" class="btn btn-outline-secondary clear-search-btn d-none" title="Clear search">
+                                                <i class="fa-solid fa-xmark"></i>
+                                            </button>
                                         </div>
 
 
@@ -552,11 +556,37 @@
 
             <script>
                 // 🔍 Search filter
-                $(document).on('keyup', '.search-input', function () {
-                    const value = $(this).val().toLowerCase();
-                    $('tbody tr').filter(function () {
-                        $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1);
+                function filterApplicationsTable() {
+                    const $input = $('.search-input');
+                    const rawVal = ($input.val() || '');
+                    const value = rawVal.replace(/\s+/g, ' ').trim().toLowerCase();
+                    $('.clear-search-btn').toggleClass('d-none', rawVal.length === 0);
+
+                    const $rows = $('.main-table tbody tr').not('#no-search-results');
+                    if ($rows.length === 0 || $rows.find('td[colspan]').length > 0 && $rows.length === 1) {
+                        return;
+                    }
+
+                    let visibleCount = 0;
+                    $rows.each(function () {
+                        const rowText = $(this).text().replace(/\s+/g, ' ').toLowerCase();
+                        const isMatch = value === '' || rowText.indexOf(value) > -1;
+                        $(this).toggle(isMatch);
+                        if (isMatch) visibleCount++;
                     });
+
+                    $('#no-search-results').remove();
+                    if (visibleCount === 0 && value !== '') {
+                        $('.main-table tbody').append(
+                            '<tr id="no-search-results"><td colspan="15" class="text-center text-muted py-3">No matching applications found</td></tr>'
+                        );
+                    }
+                }
+
+                $(document).on('input keyup', '.search-input', filterApplicationsTable);
+                $(document).on('click', '.clear-search-btn', function () {
+                    $('.search-input').val('').focus();
+                    filterApplicationsTable();
                 });
 
                 $(document).on('change', '#relationType', function () {

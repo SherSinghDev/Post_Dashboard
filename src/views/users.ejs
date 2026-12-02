@@ -56,8 +56,12 @@
 								<div class="container">
 									<div class="d-flex justify-content-between mb-4 flex-wrap">
 										<div class="input-group w-auto mb-2 mb-xxl-0">
-											<input type="text" placeholder="Search by Id, name, city, or mobile"
+											<span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
+											<input type="text" placeholder="Search by Id, name, city, mobile, or parent..."
 												class="form-control search-input" style="width: 300px;">
+											<button type="button" class="btn btn-outline-secondary clear-search-btn d-none" title="Clear search">
+												<i class="fa-solid fa-xmark"></i>
+											</button>
 										</div>
 										<div class="text-end">
 											<a href="/applications/<%= user.userId %>" target="_blank"
@@ -628,6 +632,40 @@
 			<script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert2/11.23.0/sweetalert2.min.js"></script>
 			<script src="/js/pages/patients.js"></script>
 			<script>
+				// 🔍 Search filter
+				function filterUsersTable() {
+					const $input = $('.search-input');
+					const rawVal = ($input.val() || '');
+					const value = rawVal.replace(/\s+/g, ' ').trim().toLowerCase();
+					$('.clear-search-btn').toggleClass('d-none', rawVal.length === 0);
+
+					const $rows = $('.main-table tbody tr').not('#no-search-results');
+					if ($rows.length === 0 || ($rows.find('td[colspan]').length > 0 && $rows.length === 1)) {
+						return;
+					}
+
+					let visibleCount = 0;
+					$rows.each(function () {
+						const rowText = $(this).text().replace(/\s+/g, ' ').toLowerCase();
+						const isMatch = value === '' || rowText.indexOf(value) > -1;
+						$(this).toggle(isMatch);
+						if (isMatch) visibleCount++;
+					});
+
+					$('#no-search-results').remove();
+					if (visibleCount === 0 && value !== '') {
+						$('.main-table tbody').append(
+							'<tr id="no-search-results"><td colspan="15" class="text-center text-muted py-3">No matching users found</td></tr>'
+						);
+					}
+				}
+
+				$(document).on('input keyup', '.search-input', filterUsersTable);
+				$(document).on('click', '.clear-search-btn', function () {
+					$('.search-input').val('').focus();
+					filterUsersTable();
+				});
+
 				$(document).on('click', '.edit-btn', function (e) {
 					let url = $(this).attr('data-url')
 					let form = $('#tracking-update')
