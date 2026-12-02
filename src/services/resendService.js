@@ -173,7 +173,7 @@ We are pleased to share the salary structure, team management responsibilities a
 1. Employment & Salary Details
 
 - Position: Block Officer
-- Monthly Salary: ₹20,000
+- Monthly Salary: ₹25,000
 - Assigned Area: One Block
 - Team Requirement: 10 Field Officers
 - Reporting Authority: District Officer
@@ -208,7 +208,7 @@ Only verified and eligible patient registrations will be counted towards the mon
 
 4. Salary & Performance Conditions
 
-- Monthly Salary: ₹20,000.
+- Monthly Salary: ₹25,000.
 - The salary is linked to the successful achievement of the assigned block-level targets.
 - The Block Officer must ensure that all 10 Field Officers achieve their individual monthly targets.
 - Monthly performance will be evaluated based on verified patient registrations.
@@ -256,7 +256,7 @@ BINUPUR SEVA RESEARCH FOUNDATION (BSRF)`;
         <h3 style="margin-top: 0; color: #0d6efd; font-size: 18px;">1. Employment & Salary Details</h3>
         <ul style="margin: 0; padding-left: 20px;">
           <li><strong>Position:</strong> Block Officer</li>
-          <li><strong>Monthly Salary:</strong> <span style="color: #198754; font-weight: bold; font-size: 17px;">₹20,000</span></li>
+          <li><strong>Monthly Salary:</strong> <span style="color: #198754; font-weight: bold; font-size: 17px;">₹25,000</span></li>
           <li><strong>Assigned Area:</strong> One Block</li>
           <li><strong>Team Requirement:</strong> 10 Field Officers</li>
           <li><strong>Reporting Authority:</strong> District Officer</li>
@@ -291,7 +291,7 @@ BINUPUR SEVA RESEARCH FOUNDATION (BSRF)`;
 
       <h3 style="color: #212529; border-bottom: 2px solid #e9ecef; padding-bottom: 8px;">4. Salary & Performance Conditions</h3>
       <ul style="padding-left: 20px;">
-        <li>Monthly Salary: <strong>₹20,000</strong> linked to block-level target achievement.</li>
+        <li>Monthly Salary: <strong>₹25,000</strong> linked to block-level target achievement.</li>
         <li>Ensure all 10 Field Officers achieve their individual monthly targets.</li>
         <li>Monthly performance evaluated on verified patient registrations.</li>
         <li>Team management, reporting, attendance and operational discipline are essential.</li>
@@ -338,7 +338,7 @@ We are pleased to share the salary structure, district-level management responsi
 1. Employment & Salary Details
 
 - Position: District Officer
-- Monthly Salary: ₹30,000
+- Monthly Salary: ₹35,000
 - Assigned Area: One District
 - Reporting Authority: Head Office / Senior Management
 - Department: District Administration & Operations
@@ -373,7 +373,7 @@ A patient will be counted towards the monthly target only when:
 
 5. Salary & Performance Conditions
 
-- Monthly Salary: ₹30,000.
+- Monthly Salary: ₹35,000.
 - Salary will be linked to district-level performance and achievement of assigned monthly targets.
 - Performance will be evaluated based on verified patient registrations, team strength, recruitment, attendance and operational management.
 - Monthly performance reports must be submitted to the Head Office.
@@ -421,7 +421,7 @@ BINUPUR SEVA RESEARCH FOUNDATION (BSRF)`;
         <h3 style="margin-top: 0; color: #0d6efd; font-size: 18px;">1. Employment & Salary Details</h3>
         <ul style="margin: 0; padding-left: 20px;">
           <li><strong>Position:</strong> District Officer</li>
-          <li><strong>Monthly Salary:</strong> <span style="color: #198754; font-weight: bold; font-size: 17px;">₹30,000</span></li>
+          <li><strong>Monthly Salary:</strong> <span style="color: #198754; font-weight: bold; font-size: 17px;">₹35,000</span></li>
           <li><strong>Assigned Area:</strong> One District</li>
           <li><strong>Department:</strong> District Administration & Operations</li>
           <li><strong>Reporting Authority:</strong> Head Office / Senior Management</li>
@@ -453,7 +453,7 @@ BINUPUR SEVA RESEARCH FOUNDATION (BSRF)`;
 
       <h3 style="color: #212529; border-bottom: 2px solid #e9ecef; padding-bottom: 8px;">4. Salary & Performance Conditions</h3>
       <ul style="padding-left: 20px;">
-        <li>Monthly Salary: <strong>₹30,000</strong> linked to district performance and target completion.</li>
+        <li>Monthly Salary: <strong>₹35,000</strong> linked to district performance and target completion.</li>
         <li>Performance evaluated on verified patient registrations, team strength, and operational discipline.</li>
         <li>Monthly reports to be submitted directly to Head Office.</li>
       </ul>
