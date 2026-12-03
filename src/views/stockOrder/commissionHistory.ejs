@@ -400,29 +400,39 @@
                     <!-- Single Order Commission Rate Reference -->
                     <div class="ch-table-card mb-4">
                         <div class="ch-table-header">
-                            <div class="ch-table-title"><i class="fas fa-info-circle text-primary me-2"></i>Single Order Commission Distribution Plan</div>
+                            <div class="ch-table-title"><i class="fas fa-info-circle text-primary me-2"></i>Your Single Order Commission Plan</div>
                         </div>
                         <div class="px-4 py-3">
                             <p class="text-muted mb-3" style="font-size: 14px;">
-                                <strong>How Single Order Commission Works:</strong> Whenever a patient form referred by a <strong>Field Officer</strong> reaches <strong>Delivered</strong> status, commission is automatically distributed up the position hierarchy as follows:
+                                <strong>How Your Commission Works:</strong> Whenever a patient form referred by a <strong>Field Officer</strong> <%= posStr.includes('field') ? '' : 'in your hierarchy ' %>reaches <strong>Delivered</strong> status, your commission is credited automatically as per your position:
                             </p>
                             <div class="d-flex flex-wrap gap-3">
+                                <% if (posStr.includes('field')) { %>
                                 <div class="level-badge level-1 d-flex align-items-center gap-2 px-3 py-2 rounded-3">
                                     <span class="fw-bold">Field Officer:</span>
                                     <span style="font-size:13px; font-weight:600;">₹30 per delivery</span>
                                 </div>
+                                <% } else if (posStr.includes('block')) { %>
                                 <div class="level-badge level-2 d-flex align-items-center gap-2 px-3 py-2 rounded-3">
                                     <span class="fw-bold">Block Officer:</span>
                                     <span style="font-size:13px; font-weight:600;">₹10 per delivery</span>
                                 </div>
+                                <% } else if (posStr.includes('district')) { %>
                                 <div class="level-badge level-3 d-flex align-items-center gap-2 px-3 py-2 rounded-3">
                                     <span class="fw-bold">District Officer:</span>
                                     <span style="font-size:13px; font-weight:600;">₹5 per delivery</span>
                                 </div>
+                                <% } else if (posStr.includes('state')) { %>
                                 <div class="level-badge level-4 d-flex align-items-center gap-2 px-3 py-2 rounded-3">
                                     <span class="fw-bold">State Head:</span>
                                     <span style="font-size:13px; font-weight:600;">₹2.5 per delivery</span>
                                 </div>
+                                <% } else { %>
+                                <div class="level-badge level-1 d-flex align-items-center gap-2 px-3 py-2 rounded-3">
+                                    <span class="fw-bold"><%= myRoleLabel %>:</span>
+                                    <span style="font-size:13px; font-weight:600;"><%= myRoleRate %></span>
+                                </div>
+                                <% } %>
                             </div>
                         </div>
                     </div>
