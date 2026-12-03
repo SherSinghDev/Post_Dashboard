@@ -87,6 +87,10 @@ const patientFormSchema = new Schema({
     trackingIdStatus: { type: String, default: "" },
     deliveryStatus: { type: String, default: "" }
   },
+  commissionDistributed: {
+    type: Boolean,
+    default: false
+  },
   createdAt: {
     type: Date,
     default: Date.now,

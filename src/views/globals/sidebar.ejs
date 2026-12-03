@@ -419,27 +419,29 @@
                                         <span class="nav-text">5 Steps Economic Help / 5 कदम आर्थिक मदद</span>
                                     </a>
                                 </li>
+                            <% } %>
 
-                                <!-- Commission History (Stock Order) -->
+                            <% if(user.type=='stockorder' || user.type=='singleorder' ) { %>
+                                <!-- Commission History -->
                                 <li>
                                     <a href="/stock/commissionhistory" aria-expanded="false">
                                         <span class="nav-icon-box">
                                             <i class="fas fa-history"></i>
                                         </span>
-                                        <span class="nav-text">Commission History / कमीशन का इतिहास</span>
+                                        <span class="nav-text">Commission History<%- (user.type=='stockorder') ? ' / कमीशन का इतिहास' : '' %></span>
                                     </a>
                                 </li>
 
-                                <!-- Payouts (Stock Order) -->
+                                <!-- Payouts -->
                                 <li>
                                     <a href="/stock/payouts" aria-expanded="false">
                                         <span class="nav-icon-box text-success">
                                             <i class="fas fa-wallet"></i>
                                         </span>
-                                        <span class="nav-text">My Payouts / मेरे पेआउट</span>
+                                        <span class="nav-text">My Payouts<%- (user.type=='stockorder') ? ' / मेरे पेआउट' : '' %></span>
                                     </a>
                                 </li>
-                                <% } %>
+                            <% } %>
 
                                     <!-- Unverified Patient -->
                                     <li class="">
@@ -560,12 +562,12 @@
                                                     <% } %>
 
                                                         <!-- Payment KYC -->
-                                                        <li class="<%- (user.type !== 'stockorder') ? 'd-none' : '' %>">
+                                                        <li class="<%- (user.type !== 'stockorder' && user.type !== 'singleorder') ? 'd-none' : '' %>">
                                                             <a href="/users/payment-kyc" aria-expanded="false">
                                                                 <span class="nav-icon-box text-success">
                                                                     <i class="fas fa-bank"></i>
                                                                 </span>
-                                                                <span class="nav-text">Payment KYC / भुगतान केवाईसी</span>
+                                                                <span class="nav-text">Payment KYC<%- (user.type=='stockorder') ? ' / भुगतान केवाईसी' : '' %></span>
                                                             </a>
                                                         </li>
 

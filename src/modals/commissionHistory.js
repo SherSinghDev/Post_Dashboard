@@ -38,17 +38,40 @@ const commissionHistorySchema = new Schema({
         ref: 'StockTransaction',
         index: true
     },
+    commissionType: {
+        type: String,
+        enum: ['stockorder', 'singleorder'],
+        default: 'stockorder',
+        index: true
+    },
+    patientFormId: {
+        type: Schema.Types.ObjectId,
+        ref: 'PatientForm',
+        index: true
+    },
+    patientName: {
+        type: String,
+        trim: true
+    },
+    patientRegisterNo: {
+        type: String,
+        trim: true
+    },
+    recipientPosition: {
+        type: String,
+        trim: true
+    },
     level: {
-        type: Number, // 1 to 5
-        required: true
+        type: Number, // 1 to 5 (stockorder) or 1 to 4 (singleorder role tier)
+        default: 1
     },
     stockCount: {
         type: Number,
-        required: true
+        default: 1
     },
     ratePerStock: {
         type: Number,
-        required: true
+        default: 0
     },
     commissionAmount: {
         type: Number,

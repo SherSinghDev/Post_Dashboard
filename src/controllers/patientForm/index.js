@@ -1528,6 +1528,11 @@ router.post(
         }
       )
 
+      if (deliveryStatus && /^delivered$/i.test(deliveryStatus.trim())) {
+        const { distributeSingleOrderCommission } = require('../../services/singleOrderCommissionService');
+        await distributeSingleOrderCommission(req.params.id);
+      }
+
       console.log(formUser);
 
 

@@ -307,7 +307,10 @@
                             <div class="d-flex align-items-center justify-content-between">
                                 <div>
                                     <h4 class="mb-1 fw-bold" style="color:#0f172a;">Commission History</h4>
-                                    <p class="mb-0 text-muted" style="font-size:13.5px;">Track all commissions earned from your 5 Steps Economics Help</p>
+                                    <% const isSingleOrder = user && user.type === 'singleorder'; %>
+                                    <p class="mb-0 text-muted" style="font-size:13.5px;">
+                                        <%= isSingleOrder ? 'Track all commissions earned from delivered Single Order patient referrals' : 'Track all commissions earned from your 5 Steps Economics Help' %>
+                                    </p>
                                 </div>
                                 <a href="/" class="btn btn-sm btn-outline-secondary">
                                     <i class="fas fa-arrow-left me-1"></i> Dashboard
@@ -332,6 +335,98 @@
                         </div>
                     </div>
 
+                    <% if (isSingleOrder) { %>
+                    <%
+                        const now = new Date();
+                        const currentMonthEarned = history
+                            .filter(h => {
+                                const d = new Date(h.createdAt);
+                                return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+                            })
+                            .reduce((s, h) => s + (h.commissionAmount || 0), 0);
+
+                        const posStr = (user.position || '').toLowerCase();
+                        let myRoleLabel = user.position || 'Single Order Member';
+                        let myRoleRate = '—';
+                        if (posStr.includes('field')) { myRoleLabel = 'Field Officer'; myRoleRate = '₹30 / delivery'; }
+                        else if (posStr.includes('block')) { myRoleLabel = 'Block Officer'; myRoleRate = '₹10 / delivery'; }
+                        else if (posStr.includes('district')) { myRoleLabel = 'District Officer'; myRoleRate = '₹5 / delivery'; }
+                        else if (posStr.includes('state')) { myRoleLabel = 'State Head'; myRoleRate = '₹2.5 / delivery'; }
+                    %>
+                    <!-- Single Order Stat Cards -->
+                    <div class="row">
+                        <div class="col-xl-3 col-md-6">
+                            <div class="ch-stat-card">
+                                <div class="ch-stat-icon" style="background:#d1fae5; color:#059669;">
+                                    <i class="fas fa-coins"></i>
+                                </div>
+                                <div class="ch-stat-label">Total Earned</div>
+                                <div class="ch-stat-value text-success">₹<%= totalEarned.toLocaleString('en-IN') %></div>
+                            </div>
+                        </div>
+
+                        <div class="col-xl-3 col-md-6">
+                            <div class="ch-stat-card">
+                                <div class="ch-stat-icon" style="background:#dbeafe; color:#1d4ed8;">
+                                    <i class="fas fa-user-tie"></i>
+                                </div>
+                                <div class="ch-stat-label">Your Position Rate</div>
+                                <div class="ch-stat-value" style="color:#1d4ed8; font-size:20px;"><%= myRoleRate %></div>
+                                <div class="text-muted" style="font-size:11.5px;"><%= myRoleLabel %></div>
+                            </div>
+                        </div>
+
+                        <div class="col-xl-3 col-md-6">
+                            <div class="ch-stat-card">
+                                <div class="ch-stat-icon" style="background:#fef3c7; color:#d97706;">
+                                    <i class="fas fa-truck-check"></i>
+                                </div>
+                                <div class="ch-stat-label">Delivered Patients</div>
+                                <div class="ch-stat-value" style="color:#d97706;"><%= history.length %></div>
+                            </div>
+                        </div>
+
+                        <div class="col-xl-3 col-md-6">
+                            <div class="ch-stat-card">
+                                <div class="ch-stat-icon" style="background:#ede9fe; color:#7c3aed;">
+                                    <i class="fas fa-calendar-check"></i>
+                                </div>
+                                <div class="ch-stat-label">This Month Earned</div>
+                                <div class="ch-stat-value" style="color:#7c3aed;">₹<%= currentMonthEarned.toLocaleString('en-IN') %></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Single Order Commission Rate Reference -->
+                    <div class="ch-table-card mb-4">
+                        <div class="ch-table-header">
+                            <div class="ch-table-title"><i class="fas fa-info-circle text-primary me-2"></i>Single Order Commission Distribution Plan</div>
+                        </div>
+                        <div class="px-4 py-3">
+                            <p class="text-muted mb-3" style="font-size: 14px;">
+                                <strong>How Single Order Commission Works:</strong> Whenever a patient form referred by a <strong>Field Officer</strong> reaches <strong>Delivered</strong> status, commission is automatically distributed up the position hierarchy as follows:
+                            </p>
+                            <div class="d-flex flex-wrap gap-3">
+                                <div class="level-badge level-1 d-flex align-items-center gap-2 px-3 py-2 rounded-3">
+                                    <span class="fw-bold">Field Officer:</span>
+                                    <span style="font-size:13px; font-weight:600;">₹30 per delivery</span>
+                                </div>
+                                <div class="level-badge level-2 d-flex align-items-center gap-2 px-3 py-2 rounded-3">
+                                    <span class="fw-bold">Block Officer:</span>
+                                    <span style="font-size:13px; font-weight:600;">₹10 per delivery</span>
+                                </div>
+                                <div class="level-badge level-3 d-flex align-items-center gap-2 px-3 py-2 rounded-3">
+                                    <span class="fw-bold">District Officer:</span>
+                                    <span style="font-size:13px; font-weight:600;">₹5 per delivery</span>
+                                </div>
+                                <div class="level-badge level-4 d-flex align-items-center gap-2 px-3 py-2 rounded-3">
+                                    <span class="fw-bold">State Head:</span>
+                                    <span style="font-size:13px; font-weight:600;">₹2.5 per delivery</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <% } else { %>
                     <!-- Stat Cards -->
                     <div class="row">
                         <!-- Total Earned -->
@@ -416,6 +511,7 @@
                             </div>
                         </div>
                     </div>
+                    <% } %>
 
                     <!-- History Table -->
                     <div class="ch-table-card">
@@ -433,28 +529,73 @@
                                 <i class="fas fa-coins"></i>
                             </div>
                             <h5 class="fw-bold" style="color:#0f172a;">No Commission Earned Yet</h5>
-                            <p class="text-muted" style="max-width:340px; margin:0 auto;">When members in your 5 steps economics help structure receive paid stock transactions, your commissions will appear here automatically.</p>
+                            <p class="text-muted" style="max-width:340px; margin:0 auto;">
+                                <%= isSingleOrder ? 'When patient forms referred by Field Officers in your hierarchy are marked as Delivered, your commissions will appear here automatically.' : 'When members in your 5 steps economics help structure receive paid stock transactions, your commissions will appear here automatically.' %>
+                            </p>
                         </div>
                         <% } else { %>
                         <div class="table-responsive">
                             <table class="table ch-table mb-0" id="chTable">
                                 <thead>
+                                    <% if (isSingleOrder) { %>
                                     <tr>
                                         <th>#</th>
-                                        <th>From Member</th>
-                                        <th>Position</th>
-                                        <th>Step</th>
-                                        <th>Stock Units</th>
-                                        <th>Rate/Unit</th>
+                                        <th>Patient</th>
+                                        <th>Referred By (Field Officer)</th>
+                                        <th>Your Position</th>
                                         <th>Commission</th>
                                         <th>Status</th>
                                         <th>Date</th>
                                     </tr>
+                                    <% } else { %>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>From Member</th>
+                                        <th>Position</th>
+                                        <th>Step / Type</th>
+                                        <th>Units / Patient</th>
+                                        <th>Rate</th>
+                                        <th>Commission</th>
+                                        <th>Status</th>
+                                        <th>Date</th>
+                                    </tr>
+                                    <% } %>
                                 </thead>
                                 <tbody id="chTableBody">
                                     <% history.forEach((entry, idx) => { %>
                                     <tr class="ch-row">
                                         <td class="text-muted" style="font-size:12px;"><%= idx + 1 %></td>
+                                        <% if (isSingleOrder) { %>
+                                        <td>
+                                            <div class="fw-semibold ch-member-name"><%= entry.patientName || 'N/A' %></div>
+                                            <div class="text-muted" style="font-size:11.5px;"><%= entry.patientRegisterNo || '' %></div>
+                                        </td>
+                                        <td>
+                                            <div class="fw-semibold ch-member-name"><%= entry.fromUserName || 'N/A' %></div>
+                                            <div class="text-muted" style="font-size:11.5px;"><%= entry.fromUserDisplayId ? '#' + entry.fromUserDisplayId : '' %></div>
+                                        </td>
+                                        <td>
+                                            <span class="level-badge level-<%= entry.level || 1 %>">
+                                                <%= entry.recipientPosition || user.position || '—' %>
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="commission-amount">+₹<%= entry.commissionAmount.toLocaleString('en-IN') %></span>
+                                        </td>
+                                        <td>
+                                            <span class="badge" style="background:#d1fae5; color:#059669; border-radius:20px; padding:4px 12px; font-weight:600; font-size:11.5px;">
+                                                <i class="fas fa-check-circle me-1"></i><%= entry.status || 'Credited' %>
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div style="font-size:12.5px; color:#475569;">
+                                                <%= new Date(entry.createdAt).toLocaleDateString('en-GB') %>
+                                            </div>
+                                            <div style="font-size:11px; color:#94a3b8;">
+                                                <%= new Date(entry.createdAt).toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' }) %>
+                                            </div>
+                                        </td>
+                                        <% } else { %>
                                         <td>
                                             <div class="fw-semibold ch-member-name"><%= entry.fromUserName || 'N/A' %></div>
                                             <div class="text-muted" style="font-size:11.5px;"><%= entry.fromUserDisplayId || '' %></div>
@@ -463,14 +604,25 @@
                                             <span class="ch-member-position" style="font-size:12.5px;"><%= entry.fromUserPosition || '—' %></span>
                                         </td>
                                         <td>
-                                            <span class="level-badge level-<%= entry.level %>">
-                                                <i class="fas fa-circle" style="font-size:6px;"></i>
-                                                Level <%= entry.level %>
-                                            </span>
+                                            <% if (entry.commissionType === 'singleorder') { %>
+                                                <span class="level-badge level-<%= entry.level || 1 %>">
+                                                    <%= entry.recipientPosition || 'Single Order' %>
+                                                </span>
+                                            <% } else { %>
+                                                <span class="level-badge level-<%= entry.level %>">
+                                                    <i class="fas fa-circle" style="font-size:6px;"></i>
+                                                    Level <%= entry.level %>
+                                                </span>
+                                            <% } %>
                                         </td>
                                         <td>
-                                            <span class="fw-semibold"><%= entry.stockCount %></span>
-                                            <span class="text-muted" style="font-size:11.5px;"> units</span>
+                                            <% if (entry.commissionType === 'singleorder') { %>
+                                                <div class="fw-semibold" style="font-size:12.5px;"><%= entry.patientName || 'Patient' %></div>
+                                                <div class="text-muted" style="font-size:11px;"><%= entry.patientRegisterNo || '' %></div>
+                                            <% } else { %>
+                                                <span class="fw-semibold"><%= entry.stockCount %></span>
+                                                <span class="text-muted" style="font-size:11.5px;"> units</span>
+                                            <% } %>
                                         </td>
                                         <td>
                                             <span class="fw-semibold text-primary">₹<%= entry.ratePerStock %></span>
@@ -491,6 +643,7 @@
                                                 <%= new Date(entry.createdAt).toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' }) %>
                                             </div>
                                         </td>
+                                        <% } %>
                                     </tr>
                                     <% }); %>
                                 </tbody>

@@ -752,6 +752,11 @@ router.get('/allorders', async (req, res) => {
                     { 'otherStatus.deliveryStatus': or.orderStatus }
                 );
 
+                if (or.orderStatus && /^delivered$/i.test(String(or.orderStatus).trim())) {
+                    const { distributeSingleOrderCommission } = require('../../services/singleOrderCommissionService');
+                    await distributeSingleOrderCommission(or.patientId);
+                }
+
                 return {
                     ...or.toObject(),
                     mobile: mob?.mobileNumber || null
@@ -883,6 +888,11 @@ router.get('/allorders', async (req, res) => {
                     { _id: order.patientId },
                     { 'otherStatus.deliveryStatus': status }
                 );
+
+                if (status && /^delivered$/i.test(String(status).trim())) {
+                    const { distributeSingleOrderCommission } = require('../../services/singleOrderCommissionService');
+                    await distributeSingleOrderCommission(order.patientId);
+                }
             })
         );
 
@@ -1601,6 +1611,11 @@ router.get('/details/:awb', async (req, res) => {
                 { _id: order.patientId },
                 { 'otherStatus.deliveryStatus': status }
             );
+
+            if (status && /^delivered$/i.test(String(status).trim())) {
+                const { distributeSingleOrderCommission } = require('../../services/singleOrderCommissionService');
+                await distributeSingleOrderCommission(order.patientId);
+            }
         }
 
         // ==============================
