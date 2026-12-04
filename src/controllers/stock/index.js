@@ -1121,4 +1121,144 @@ router.post('/admin/payouts/:id', upload.single('paymentReceipt'), async (req, r
     }
 });
 
+// GET Users Payments Details Page (Stock Operator & Admin)
+router.get('/users-payments', async (req, res) => {
+    if (!req.session.userId) return res.redirect('/auth/login');
+
+    try {
+        const user = await users.findById(req.session.userId);
+        if (!user) return res.redirect('/auth/login');
+
+        if (user.role !== 'stock_operator' && user.role !== 'Admin') {
+            return res.redirect('/');
+        }
+
+        const UserApplication = require('../../modals/applications');
+
+        const parseAmount = (amountVal, membershipType) => {
+            if (amountVal !== undefined && amountVal !== null && String(amountVal).trim() !== '') {
+                const parsed = parseFloat(String(amountVal).replace(/[^0-9.]/g, ''));
+                if (!isNaN(parsed) && parsed > 0) return parsed;
+            }
+            if (membershipType && typeof membershipType === 'string') {
+                const matches = membershipType.match(/₹\s*([0-9,]+(?:\.[0-9]+)?)/g);
+                if (matches && matches.length > 0) {
+                    const lastMatch = matches[matches.length - 1];
+                    const num = parseFloat(lastMatch.replace(/[^0-9.]/g, ''));
+                    if (!isNaN(num) && num > 0) return num;
+                }
+            }
+            return 0;
+        };
+
+        const typeFilter = { $in: ['stockorder', 'singleorder'] };
+
+        // Fetch unverified/pending member applications and verified member accounts
+        const [applicationsList, verifiedUsersList] = await Promise.all([
+            UserApplication.find({ type: typeFilter })
+                .select('name email type membershipType payment createdAt approveStatus')
+                .sort({ createdAt: -1 })
+                .lean(),
+            users.find({
+                type: typeFilter,
+                role: { $nin: ['Admin', 'stock_operator', 'single_order_manager'] }
+            })
+                .select('name email type membershipType amount payment createdAt')
+                .sort({ createdAt: -1 })
+                .lean()
+        ]);
+
+        const normalizeRecord = (doc, sourceStatus) => {
+            const created = doc.createdAt ? new Date(doc.createdAt) : new Date();
+            const monthKey = `${created.getFullYear()}-${String(created.getMonth() + 1).padStart(2, '0')}`;
+            const monthLabel = created.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+            const amount = parseAmount(doc.amount, doc.membershipType);
+
+            return {
+                _id: doc._id,
+                name: doc.name || 'N/A',
+                email: doc.email || 'N/A',
+                type: doc.type || 'N/A',
+                sourceStatus,
+                membershipType: doc.membershipType || 'N/A',
+                amount,
+                paymentMode: (doc.payment && doc.payment.mode) ? doc.payment.mode : 'N/A',
+                receiptUrl: (doc.payment && doc.payment.receiptUrl) ? doc.payment.receiptUrl : '',
+                createdAt: created,
+                monthKey,
+                monthLabel
+            };
+        };
+
+        const allRecords = [
+            ...applicationsList.map(a => normalizeRecord(a, a.approveStatus || 'Pending')),
+            ...verifiedUsersList.map(u => normalizeRecord(u, 'Verified'))
+        ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+        // Compute overall & monthly-wise totals
+        let totalAmount = 0;
+        let stockOrderCount = 0;
+        let stockOrderAmount = 0;
+        let singleOrderCount = 0;
+        let singleOrderAmount = 0;
+        let receiptsUploadedCount = 0;
+        const monthlyMap = {};
+
+        allRecords.forEach(r => {
+            totalAmount += r.amount;
+            if (r.type === 'stockorder') {
+                stockOrderCount++;
+                stockOrderAmount += r.amount;
+            } else if (r.type === 'singleorder') {
+                singleOrderCount++;
+                singleOrderAmount += r.amount;
+            }
+            if (r.receiptUrl) receiptsUploadedCount++;
+
+            if (!monthlyMap[r.monthKey]) {
+                monthlyMap[r.monthKey] = {
+                    monthKey: r.monthKey,
+                    monthLabel: r.monthLabel,
+                    count: 0,
+                    amount: 0,
+                    stockOrderCount: 0,
+                    stockOrderAmount: 0,
+                    singleOrderCount: 0,
+                    singleOrderAmount: 0
+                };
+            }
+            monthlyMap[r.monthKey].count++;
+            monthlyMap[r.monthKey].amount += r.amount;
+            if (r.type === 'stockorder') {
+                monthlyMap[r.monthKey].stockOrderCount++;
+                monthlyMap[r.monthKey].stockOrderAmount += r.amount;
+            } else if (r.type === 'singleorder') {
+                monthlyMap[r.monthKey].singleOrderCount++;
+                monthlyMap[r.monthKey].singleOrderAmount += r.amount;
+            }
+        });
+
+        const monthlyTotals = Object.values(monthlyMap).sort((a, b) => b.monthKey.localeCompare(a.monthKey));
+
+        res.render('stockOrder/usersPayments', {
+            page: 'Users Payments Details',
+            user,
+            records: allRecords,
+            monthlyTotals,
+            summary: {
+                totalCount: allRecords.length,
+                totalAmount,
+                stockOrderCount,
+                stockOrderAmount,
+                singleOrderCount,
+                singleOrderAmount,
+                receiptsUploadedCount
+            }
+        });
+    } catch (error) {
+        console.error('Error loading users payments details:', error);
+        res.status(500).send('Error loading users payments details.');
+    }
+});
+
 module.exports = router;

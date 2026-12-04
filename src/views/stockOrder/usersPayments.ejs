@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<%- include('../globals/head') %>
+
+<style>
+    .up-stat-card {
+        background: #ffffff;
+        border-radius: 14px;
+        padding: 18px 20px;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 4px 14px -3px rgba(15, 23, 42, 0.05);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 100%;
+    }
+
+    .up-stat-label {
+        font-size: 12px;
+        color: #64748b;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        margin-bottom: 4px;
+    }
+
+    .up-stat-val {
+        font-size: 24px;
+        font-weight: 800;
+        line-height: 1.2;
+    }
+
+    .up-stat-sub {
+        font-size: 12px;
+        color: #64748b;
+        margin-top: 2px;
+    }
+
+    .up-stat-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        flex-shrink: 0;
+    }
+
+    .up-card {
+        background: #ffffff;
+        border-radius: 14px;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 4px 14px -3px rgba(15, 23, 42, 0.05);
+        overflow: hidden;
+    }
+
+    .up-card-header {
+        padding: 16px 20px;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .receipt-thumb-img {
+        width: 48px;
+        height: 48px;
+        object-fit: cover;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        cursor: pointer;
+        transition: transform 0.2s ease;
+    }
+
+    .receipt-thumb-img:hover {
+        transform: scale(1.08);
+    }
+
+    /* Dark Mode Overrides */
+    [data-theme-version="dark"] .up-stat-card,
+    [data-theme-version="dark"] .up-card {
+        background: #1e293b !important;
+        border-color: #334155 !important;
+        color: #f1f5f9 !important;
+    }
+
+    [data-theme-version="dark"] .up-card-header {
+        border-bottom-color: #334155 !important;
+    }
+
+    [data-theme-version="dark"] .up-stat-label,
+    [data-theme-version="dark"] .up-stat-sub,
+    [data-theme-version="dark"] .text-muted {
+        color: #94a3b8 !important;
+    }
+
+    [data-theme-version="dark"] .table {
+        color: #e2e8f0 !important;
+    }
+
+    [data-theme-version="dark"] .table thead th {
+        background-color: #0f172a !important;
+        color: #cbd5e1 !important;
+        border-color: #334155 !important;
+    }
+
+    [data-theme-version="dark"] .table tbody td {
+        border-color: #334155 !important;
+    }
+
+    [data-theme-version="dark"] .form-control,
+    [data-theme-version="dark"] .form-select,
+    [data-theme-version="dark"] .input-group-text {
+        background-color: #0f172a !important;
+        border-color: #334155 !important;
+        color: #f1f5f9 !important;
+    }
+</style>
+
+<body>
+    <%- include('../globals/preloader') %>
+
+    <div id="main-wrapper">
+        <%- include('../globals/navHeader') %>
+        <%- include('../globals/header') %>
+        <%- include('../globals/sidebar') %>
+
+        <div class="content-body">
+            <div class="container-fluid">
+
+                <!-- Page Header -->
+                <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                    <div>
+                        <h3 class="fw-bold mb-1">
+                            <i class="fas fa-file-invoice-dollar text-primary me-2"></i>Users Payments Details
+                        </h3>
+                        <p class="text-muted mb-0" style="font-size: 13.5px;">
+                            All Stock Order &amp; Single Order member form payment records, receipts, and monthly totals
+                        </p>
+                    </div>
+                    <a href="/" class="btn btn-sm btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-1"></i> Dashboard
+                    </a>
+                </div>
+
+                <!-- Top Summary Cards -->
+                <div class="row g-3 mb-4">
+                    <div class="col-xl-3 col-md-6">
+                        <div class="up-stat-card">
+                            <div>
+                                <div class="up-stat-label">Total Member Payments</div>
+                                <div class="up-stat-val text-success">&#8377;<%= (summary.totalAmount || 0).toLocaleString('en-IN') %></div>
+                                <div class="up-stat-sub"><%= summary.totalCount || 0 %> member forms</div>
+                            </div>
+                            <div class="up-stat-icon" style="background: #d1fae5; color: #059669;">
+                                <i class="fas fa-indian-rupee-sign"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-3 col-md-6">
+                        <div class="up-stat-card">
+                            <div>
+                                <div class="up-stat-label">Stock Order Payments</div>
+                                <div class="up-stat-val text-primary">&#8377;<%= (summary.stockOrderAmount || 0).toLocaleString('en-IN') %></div>
+                                <div class="up-stat-sub"><%= summary.stockOrderCount || 0 %> payments</div>
+                            </div>
+                            <div class="up-stat-icon" style="background: #dbeafe; color: #1d4ed8;">
+                                <i class="fas fa-boxes-stacked"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-3 col-md-6">
+                        <div class="up-stat-card">
+                            <div>
+                                <div class="up-stat-label">Single Order Payments</div>
+                                <div class="up-stat-val" style="color: #7c3aed;">&#8377;<%= (summary.singleOrderAmount || 0).toLocaleString('en-IN') %></div>
+                                <div class="up-stat-sub"><%= summary.singleOrderCount || 0 %> payments</div>
+                            </div>
+                            <div class="up-stat-icon" style="background: #ede9fe; color: #7c3aed;">
+                                <i class="fas fa-user-check"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-3 col-md-6">
+                        <div class="up-stat-card">
+                            <div>
+                                <div class="up-stat-label">Receipts Uploaded</div>
+                                <div class="up-stat-val text-warning"><%= summary.receiptsUploadedCount || 0 %></div>
+                                <div class="up-stat-sub">out of <%= summary.totalCount || 0 %> forms</div>
+                            </div>
+                            <div class="up-stat-icon" style="background: #fef3c7; color: #d97706;">
+                                <i class="fas fa-receipt"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Monthly-Wise Total Breakdown -->
+                <div class="up-card mb-4">
+                    <div class="up-card-header">
+                        <h5 class="mb-0 fw-bold">
+                            <i class="fas fa-calendar-alt text-primary me-2"></i>Monthly-Wise Payment Totals
+                        </h5>
+                        <span class="badge bg-primary-subtle text-primary px-3 py-2">
+                            <%= monthlyTotals.length %> Months Recorded
+                        </span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 text-center">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Month</th>
+                                    <th>Total Payments</th>
+                                    <th>Stock Order</th>
+                                    <th>Single Order</th>
+                                    <th>Monthly Total Amount</th>
+                                    <th>Filter</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% if (monthlyTotals.length === 0) { %>
+                                    <tr>
+                                        <td colspan="7" class="text-muted py-3">No monthly payment records found.</td>
+                                    </tr>
+                                <% } else { %>
+                                    <% monthlyTotals.forEach((m, i) => { %>
+                                        <tr>
+                                            <td><%= i + 1 %></td>
+                                            <td class="fw-bold"><%= m.monthLabel %></td>
+                                            <td><span class="badge bg-secondary"><%= m.count %> payments</span></td>
+                                            <td>
+                                                <span class="fw-semibold text-primary"><%= m.stockOrderCount %></span>
+                                                <span class="text-muted small">(&#8377;<%= m.stockOrderAmount.toLocaleString('en-IN') %>)</span>
+                                            </td>
+                                            <td>
+                                                <span class="fw-semibold" style="color:#7c3aed;"><%= m.singleOrderCount %></span>
+                                                <span class="text-muted small">(&#8377;<%= m.singleOrderAmount.toLocaleString('en-IN') %>)</span>
+                                            </td>
+                                            <td class="fw-bold text-success" style="font-size: 15px;">
+                                                &#8377;<%= m.amount.toLocaleString('en-IN') %>
+                                            </td>
+                                            <td>
+                                                <button type="button" class="btn btn-xs btn-outline-primary filter-month-btn" data-month="<%= m.monthKey %>">
+                                                    <i class="fas fa-filter me-1"></i>View Month
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    <% }) %>
+                                <% } %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Member Form Payments Table (Name, Email, Payment Details, Receipt) -->
+                <div class="up-card">
+                    <div class="up-card-header">
+                        <div>
+                            <h5 class="mb-0 fw-bold">
+                                <i class="fas fa-list-check text-primary me-2"></i>Members Payment Records
+                            </h5>
+                            <small class="text-muted" id="filteredStatsText">
+                                Showing <strong><%= records.length %></strong> records &bull; Total: <strong>&#8377;<%= (summary.totalAmount || 0).toLocaleString('en-IN') %></strong>
+                            </small>
+                        </div>
+
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <div class="input-group" style="width: 260px;">
+                                <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
+                                <input type="text" id="paymentSearchInput" class="form-control" placeholder="Search name, email, mode...">
+                                <button type="button" id="clearPaymentSearch" class="btn btn-outline-secondary d-none" title="Clear search">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+
+                            <select id="typeFilterSelect" class="form-select" style="width: 165px;">
+                                <option value="all">All Form Types</option>
+                                <option value="stockorder">Stock Order</option>
+                                <option value="singleorder">Single Order</option>
+                            </select>
+
+                            <select id="monthFilterSelect" class="form-select" style="width: 185px;">
+                                <option value="all">All Months</option>
+                                <% monthlyTotals.forEach(m => { %>
+                                    <option value="<%= m.monthKey %>"><%= m.monthLabel %></option>
+                                <% }) %>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-striped align-middle mb-0 text-center" id="usersPaymentsTable">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Payment Details</th>
+                                    <th>Payment Receipt</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersPaymentsTbody">
+                                <% if (records.length === 0) { %>
+                                    <tr>
+                                        <td colspan="5" class="text-muted py-4">No member payment records found.</td>
+                                    </tr>
+                                <% } else { %>
+                                    <% records.forEach((rec, index) => { %>
+                                        <tr class="payment-row"
+                                            data-type="<%= rec.type %>"
+                                            data-month="<%= rec.monthKey %>"
+                                            data-amount="<%= rec.amount %>">
+                                            <td><%= index + 1 %></td>
+                                            <td>
+                                                <div class="fw-bold"><%= rec.name %></div>
+                                                <div class="d-flex justify-content-center gap-1 mt-1 flex-wrap">
+                                                    <span class="badge <%= rec.type === 'stockorder' ? 'bg-primary' : 'bg-info text-white' %>" style="font-size: 10.5px;">
+                                                        <%= rec.type === 'stockorder' ? 'Stock Order' : 'Single Order' %>
+                                                    </span>
+                                                    <span class="badge <%= rec.sourceStatus === 'Verified' ? 'bg-success' : 'bg-warning text-dark' %>" style="font-size: 10.5px;">
+                                                        <%= rec.sourceStatus %>
+                                                    </span>
+                                                </div>
+                                            </td>
+                                            <td><%= rec.email %></td>
+                                            <td class="text-start" style="min-width: 240px;">
+                                                <div class="small">
+                                                    <div>
+                                                        <strong class="text-success" style="font-size: 14px;">&#8377;<%= rec.amount.toLocaleString('en-IN') %></strong>
+                                                        <span class="badge bg-light text-dark border ms-1"><%= rec.paymentMode %></span>
+                                                    </div>
+                                                    <div class="text-muted mt-1" style="font-size: 12px;">
+                                                        <%= rec.membershipType %>
+                                                    </div>
+                                                    <div class="text-muted mt-1" style="font-size: 11.5px;">
+                                                        <i class="fas fa-calendar-day me-1"></i><%= new Date(rec.createdAt).toLocaleDateString('en-GB') %>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <% if (rec.receiptUrl) { %>
+                                                    <% const isPdf = rec.receiptUrl.toLowerCase().endsWith('.pdf'); %>
+                                                    <div class="d-flex flex-column align-items-center justify-content-center gap-2">
+                                                        <% if (isPdf) { %>
+                                                            <div class="btn btn-xs btn-outline-danger px-2 py-1" style="cursor: pointer;" onclick="openFullPreview('<%= rec.receiptUrl %>')" title="Preview PDF">
+                                                                <i class="fa-solid fa-file-pdf me-1"></i>PDF Receipt
+                                                            </div>
+                                                        <% } else { %>
+                                                            <img src="<%= rec.receiptUrl %>" alt="Payment Receipt"
+                                                                class="receipt-thumb-img"
+                                                                onclick="openFullPreview('<%= rec.receiptUrl %>')"
+                                                                title="Click to preview receipt">
+                                                        <% } %>
+                                                        <button type="button"
+                                                            class="btn btn-xs btn-primary px-2 py-1"
+                                                            onclick="openFullPreview('<%= rec.receiptUrl %>')"
+                                                            title="View Receipt in Full Screen">
+                                                            <i class="fa-solid fa-expand me-1"></i>Full Screen
+                                                        </button>
+                                                    </div>
+                                                <% } else { %>
+                                                    <span class="badge bg-light text-muted border">No Receipt</span>
+                                                <% } %>
+                                            </td>
+                                        </tr>
+                                    <% }) %>
+                                <% } %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/vendor/global/global.min.js"></script>
+    <script src="/vendor/bootstrap-select/dist/js/bootstrap-select.min.js"></script>
+    <script src="/js/custom.js"></script>
+    <script src="/js/deznav-init.js"></script>
+    <script src="/js/demo.js"></script>
+    <script src="/js/styleSwitcher.js"></script>
+
+    <script>
+        function openFullPreview(url) {
+            if (!url) return;
+            let overlay = document.getElementById('fullscreen-preview');
+            if (!overlay) {
+                overlay = document.createElement('div');
+                overlay.id = 'fullscreen-preview';
+                overlay.style.position = 'fixed';
+                overlay.style.top = '0';
+                overlay.style.left = '0';
+                overlay.style.width = '100vw';
+                overlay.style.height = '100vh';
+                overlay.style.backgroundColor = 'rgba(0, 0, 0, 0.9)';
+                overlay.style.display = 'flex';
+                overlay.style.alignItems = 'center';
+                overlay.style.justifyContent = 'center';
+                overlay.style.zIndex = '9999';
+                overlay.style.padding = '20px';
+
+                const closeBtn = document.createElement('button');
+                closeBtn.type = 'button';
+                closeBtn.innerHTML = '&times; Close';
+                closeBtn.className = 'btn btn-danger btn-sm';
+                closeBtn.style.position = 'fixed';
+                closeBtn.style.top = '20px';
+                closeBtn.style.right = '25px';
+                closeBtn.style.zIndex = '10000';
+                closeBtn.style.fontWeight = '700';
+                closeBtn.addEventListener('click', () => overlay.remove());
+                overlay.appendChild(closeBtn);
+
+                const content = document.createElement('div');
+                content.id = 'fullscreen-preview-content';
+                content.style.maxWidth = '95vw';
+                content.style.maxHeight = '90vh';
+                content.style.display = 'flex';
+                content.style.alignItems = 'center';
+                content.style.justifyContent = 'center';
+                overlay.appendChild(content);
+
+                overlay.addEventListener('click', (e) => {
+                    if (e.target === overlay) overlay.remove();
+                });
+
+                document.body.appendChild(overlay);
+            }
+
+            const content = document.getElementById('fullscreen-preview-content');
+            content.innerHTML = '';
+
+            if (url.toLowerCase().endsWith('.pdf')) {
+                const iframe = document.createElement('iframe');
+                iframe.src = url;
+                iframe.style.width = '90vw';
+                iframe.style.height = '88vh';
+                iframe.style.border = 'none';
+                iframe.style.borderRadius = '8px';
+                iframe.style.background = '#fff';
+                content.appendChild(iframe);
+            } else {
+                const img = document.createElement('img');
+                img.src = url;
+                img.style.maxWidth = '92vw';
+                img.style.maxHeight = '88vh';
+                img.style.objectFit = 'contain';
+                img.style.borderRadius = '8px';
+                img.style.boxShadow = '0 0 25px rgba(255,255,255,0.18)';
+                content.appendChild(img);
+            }
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                const overlay = document.getElementById('fullscreen-preview');
+                if (overlay) overlay.remove();
+            }
+        });
+
+        function applyPaymentFilters() {
+            const searchRaw = ($('#paymentSearchInput').val() || '');
+            const searchVal = searchRaw.replace(/\s+/g, ' ').trim().toLowerCase();
+            const typeFilter = $('#typeFilterSelect').val();
+            const monthFilter = $('#monthFilterSelect').val();
+
+            $('#clearPaymentSearch').toggleClass('d-none', searchRaw.length === 0);
+
+            const $rows = $('#usersPaymentsTbody tr.payment-row');
+            let visibleCount = 0;
+            let visibleAmount = 0;
+
+            $rows.each(function () {
+                const $row = $(this);
+                const rowType = $row.data('type');
+                const rowMonth = $row.data('month');
+                const rowAmount = parseFloat($row.data('amount')) || 0;
+                const rowText = $row.text().replace(/\s+/g, ' ').toLowerCase();
+
+                const matchesSearch = searchVal === '' || rowText.indexOf(searchVal) > -1;
+                const matchesType = typeFilter === 'all' || rowType === typeFilter;
+                const matchesMonth = monthFilter === 'all' || rowMonth === monthFilter;
+
+                const show = matchesSearch && matchesType && matchesMonth;
+                $row.toggle(show);
+                if (show) {
+                    visibleCount++;
+                    visibleAmount += rowAmount;
+                }
+            });
+
+            $('#no-filtered-payments').remove();
+            if ($rows.length > 0 && visibleCount === 0) {
+                $('#usersPaymentsTbody').append(
+                    '<tr id="no-filtered-payments"><td colspan="5" class="text-muted py-4">No matching payment records found.</td></tr>'
+                );
+            }
+
+            $('#filteredStatsText').html(
+                `Showing <strong>${visibleCount}</strong> records &bull; Total: <strong>&#8377;${visibleAmount.toLocaleString('en-IN')}</strong>`
+            );
+        }
+
+        $(document).on('input keyup', '#paymentSearchInput', applyPaymentFilters);
+        $(document).on('change', '#typeFilterSelect, #monthFilterSelect', applyPaymentFilters);
+        $(document).on('click', '#clearPaymentSearch', function () {
+            $('#paymentSearchInput').val('').focus();
+            applyPaymentFilters();
+        });
+        $(document).on('click', '.filter-month-btn', function () {
+            const monthKey = $(this).data('month');
+            $('#monthFilterSelect').val(monthKey);
+            applyPaymentFilters();
+            document.getElementById('usersPaymentsTable').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    </script>
+</body>
+
+</html>

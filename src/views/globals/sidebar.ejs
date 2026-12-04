@@ -409,6 +409,18 @@
                                 </li>
                             <% } %>
 
+                            <% if(user.role=='stock_operator' || user.role=='Admin') { %>
+                                <!-- Users Payments Details -->
+                                <li>
+                                    <a href="/stock/users-payments" aria-expanded="false">
+                                        <span class="nav-icon-box text-success">
+                                            <i class="fas fa-file-invoice-dollar"></i>
+                                        </span>
+                                        <span class="nav-text">Users Payments Details</span>
+                                    </a>
+                                </li>
+                            <% } %>
+
                             <% if(user.type=='stockorder' ) { %>
                                 <!-- 5-Level Member Network (Stock Order) -->
                                 <li>
