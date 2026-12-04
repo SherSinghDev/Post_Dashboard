@@ -48,6 +48,7 @@
                                                             <thead>
                                                                 <tr>
                                                                     <th>#</th>
+                                                                    <th>View</th>
                                                                     <th>Name</th>
                                                                     <th>Mobile</th>
                                                                     <th>Age</th>
@@ -66,6 +67,13 @@
                                                                         <tr id="tr-<%= app._id %>" class="app-row" data-status="<%= (app.approveStatus || 'Pending').toLowerCase().trim() %>">
                                                                             <td>
                                                                                 <%= index + 1 %>
+                                                                            </td>
+                                                                            <td>
+                                                                                <a href="javascript:void(0)"
+                                                                                    data-id="<%= app._id %>"
+                                                                                    class="btn btn-sm btn-success view-btn"
+                                                                                    title="View Details"><i
+                                                                                        class="fa-solid fa-eye"></i></a>
                                                                             </td>
                                                                             <td>
                                                                                 <%= app.name %>
@@ -124,11 +132,6 @@
                                                                                         <i class="fa-brands fa-whatsapp" style="color:white; font-size: 15px;"></i>
                                                                                     </a>
                                                                                     <% } %>
-                                                                                    <a href="javascript:void(0)"
-                                                                                        data-id="<%= app._id %>"
-                                                                                        class="btn btn-sm btn-success view-btn"
-                                                                                        title="View Details"><i
-                                                                                            class="fa-solid fa-eye"></i></a>
                                                                                     <!-- Change Status Dropdown Action Button -->
                                                                                     <div class="dropdown d-inline-block">
                                                                                         <button class="btn btn-sm btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Change Status">
@@ -163,13 +166,13 @@
                                                                         <% }) %>
                                                                             <% } else { %>
                                                                                 <tr id="no-records-row">
-                                                                                    <td colspan="11"
+                                                                                    <td colspan="12"
                                                                                         class="text-center text-muted">
                                                                                         No applications found</td>
                                                                                 </tr>
                                                                                 <% } %>
                                                                             <tr id="no-filtered-records-row" style="display: none;">
-                                                                                <td colspan="11" class="text-center text-muted">
+                                                                                <td colspan="12" class="text-center text-muted">
                                                                                     No applications found matching filter</td>
                                                                             </tr>
                                                             </tbody>
