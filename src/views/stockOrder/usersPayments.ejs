@@ -287,10 +287,18 @@
                                 <option value="singleorder">Single Order</option>
                             </select>
 
-                            <select id="monthFilterSelect" class="form-select" style="width: 185px;">
+                            <%
+                                const nowDate = new Date();
+                                const currentMonthKey = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}`;
+                                const currentMonthLabel = nowDate.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+                            %>
+                            <select id="monthFilterSelect" class="form-select" style="width: 220px;">
                                 <option value="all">All Months</option>
+                                <option value="<%= currentMonthKey %>">Current Month (<%= currentMonthLabel %>)</option>
                                 <% monthlyTotals.forEach(m => { %>
-                                    <option value="<%= m.monthKey %>"><%= m.monthLabel %></option>
+                                    <% if (m.monthKey !== currentMonthKey) { %>
+                                        <option value="<%= m.monthKey %>"><%= m.monthLabel %></option>
+                                    <% } %>
                                 <% }) %>
                             </select>
                         </div>
@@ -304,13 +312,14 @@
                                     <th>Name</th>
                                     <th>Email</th>
                                     <th>Payment Details</th>
+                                    <th>Payment Date</th>
                                     <th>Payment Receipt</th>
                                 </tr>
                             </thead>
                             <tbody id="usersPaymentsTbody">
                                 <% if (records.length === 0) { %>
                                     <tr>
-                                        <td colspan="5" class="text-muted py-4">No member payment records found.</td>
+                                        <td colspan="6" class="text-muted py-4">No member payment records found.</td>
                                     </tr>
                                 <% } else { %>
                                     <% records.forEach((rec, index) => { %>
@@ -331,7 +340,7 @@
                                                 </div>
                                             </td>
                                             <td><%= rec.email %></td>
-                                            <td class="text-start" style="min-width: 240px;">
+                                            <td class="text-start" style="min-width: 220px;">
                                                 <div class="small">
                                                     <div>
                                                         <strong class="text-success" style="font-size: 14px;">&#8377;<%= rec.amount.toLocaleString('en-IN') %></strong>
@@ -340,9 +349,14 @@
                                                     <div class="text-muted mt-1" style="font-size: 12px;">
                                                         <%= rec.membershipType %>
                                                     </div>
-                                                    <div class="text-muted mt-1" style="font-size: 11.5px;">
-                                                        <i class="fas fa-calendar-day me-1"></i><%= new Date(rec.createdAt).toLocaleDateString('en-GB') %>
-                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="fw-semibold" style="font-size: 13px;">
+                                                    <%= new Date(rec.createdAt).toLocaleDateString('en-GB') %>
+                                                </div>
+                                                <div class="text-muted" style="font-size: 11px;">
+                                                    <%= new Date(rec.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) %>
                                                 </div>
                                             </td>
                                             <td>
@@ -502,7 +516,7 @@
             $('#no-filtered-payments').remove();
             if ($rows.length > 0 && visibleCount === 0) {
                 $('#usersPaymentsTbody').append(
-                    '<tr id="no-filtered-payments"><td colspan="5" class="text-muted py-4">No matching payment records found.</td></tr>'
+                    '<tr id="no-filtered-payments"><td colspan="6" class="text-muted py-4">No matching payment records found.</td></tr>'
                 );
             }
 
