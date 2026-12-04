@@ -1203,6 +1203,24 @@ router.get('/users-payments', async (req, res) => {
         let singleOrderAmount = 0;
         let receiptsUploadedCount = 0;
         const monthlyMap = {};
+        const nowRef = new Date();
+        const last6Keys = [];
+        for (let i = 0; i < 6; i++) {
+            const d = new Date(nowRef.getFullYear(), nowRef.getMonth() - i, 1);
+            const mKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            const mLabel = d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+            last6Keys.push(mKey);
+            monthlyMap[mKey] = {
+                monthKey: mKey,
+                monthLabel: mLabel,
+                count: 0,
+                amount: 0,
+                stockOrderCount: 0,
+                stockOrderAmount: 0,
+                singleOrderCount: 0,
+                singleOrderAmount: 0
+            };
+        }
 
         allRecords.forEach(r => {
             totalAmount += r.amount;
@@ -1215,30 +1233,20 @@ router.get('/users-payments', async (req, res) => {
             }
             if (r.receiptUrl) receiptsUploadedCount++;
 
-            if (!monthlyMap[r.monthKey]) {
-                monthlyMap[r.monthKey] = {
-                    monthKey: r.monthKey,
-                    monthLabel: r.monthLabel,
-                    count: 0,
-                    amount: 0,
-                    stockOrderCount: 0,
-                    stockOrderAmount: 0,
-                    singleOrderCount: 0,
-                    singleOrderAmount: 0
-                };
-            }
-            monthlyMap[r.monthKey].count++;
-            monthlyMap[r.monthKey].amount += r.amount;
-            if (r.type === 'stockorder') {
-                monthlyMap[r.monthKey].stockOrderCount++;
-                monthlyMap[r.monthKey].stockOrderAmount += r.amount;
-            } else if (r.type === 'singleorder') {
-                monthlyMap[r.monthKey].singleOrderCount++;
-                monthlyMap[r.monthKey].singleOrderAmount += r.amount;
+            if (monthlyMap[r.monthKey]) {
+                monthlyMap[r.monthKey].count++;
+                monthlyMap[r.monthKey].amount += r.amount;
+                if (r.type === 'stockorder') {
+                    monthlyMap[r.monthKey].stockOrderCount++;
+                    monthlyMap[r.monthKey].stockOrderAmount += r.amount;
+                } else if (r.type === 'singleorder') {
+                    monthlyMap[r.monthKey].singleOrderCount++;
+                    monthlyMap[r.monthKey].singleOrderAmount += r.amount;
+                }
             }
         });
 
-        const monthlyTotals = Object.values(monthlyMap).sort((a, b) => b.monthKey.localeCompare(a.monthKey));
+        const monthlyTotals = last6Keys.map(k => monthlyMap[k]);
 
         res.render('stockOrder/usersPayments', {
             page: 'Users Payments Details',
