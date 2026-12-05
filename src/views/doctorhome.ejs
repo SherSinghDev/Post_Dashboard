@@ -17,7 +17,20 @@
             <div class="container">
                 <%- include('./globals/dash_cards_style') %>
 
-                
+                <% if (user && user.assignedState === 'Odisha') { %>
+                    <div class="alert alert-warning border-warning d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4 shadow-sm">
+                        <div>
+                            <h5 class="mb-1 fw-bold text-dark">
+                                <i class="fas fa-map-marker-alt text-danger me-2"></i>Odisha State Doctor Portal
+                            </h5>
+                            <p class="mb-0 text-dark small">
+                                Showing patients with an <strong>Odisha</strong> address or referred by a user from <strong>Odisha</strong> state.
+                            </p>
+                        </div>
+                        <span class="badge bg-dark text-white px-3 py-2">State Scope: Odisha</span>
+                    </div>
+                <% } %>
+
                 <div class="row" id="dashboardCardsContainer">
                     <!-- Single Order Patients -->
                     <div class="col-xl-6 col-lg-6 col-sm-6 dash-card-item">

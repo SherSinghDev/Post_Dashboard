@@ -7,19 +7,42 @@ let Doctor = require('../../modals/doctors')
 let PatientForm = require('../../modals/patientForm')
 const patientForm = require('../../modals/patientForm')
 
+async function buildDoctorPatientFilter(doctorUser) {
+  const filter = {};
+  if (doctorUser && doctorUser.assignedForm && doctorUser.assignedForm !== 'all') {
+    filter.formType = doctorUser.assignedForm;
+  }
+
+  if (doctorUser && doctorUser.assignedState && doctorUser.assignedState.toLowerCase() === 'odisha') {
+    const odishaUsers = await User.find({
+      state: { $regex: /odisha|orissa/i }
+    }).select('userId').lean();
+    const odishaUserIds = odishaUsers.map(u => u.userId).filter(Boolean);
+
+    filter.$or = [
+      { state: { $regex: /odisha|orissa/i } },
+      ...(odishaUserIds.length > 0 ? [{ referredBy: { $in: odishaUserIds } }] : [])
+    ];
+  }
+
+  return filter;
+}
+
 router.get('/dashboard', async (req, res) => {
   if (req.session.userId) {
     if (req.session.userId === 'store_admin_123') return res.redirect('/store/admin');
     let user = await Doctor.findOne({ _id: req.session.userId })
 
     if (user) {
-      let singleOrders = (await PatientForm.find({ 
-        ...(user.assignedForm === 'all' ? {} : { formType: user.assignedForm }),
+      const baseFilter = await buildDoctorPatientFilter(user);
+
+      let singleOrders = (await PatientForm.find({
+        ...baseFilter,
         type: { $ne: "stockorder" }
       })).length;
-      
-      let stockOrders = (await PatientForm.find({ 
-        ...(user.assignedForm === 'all' ? {} : { formType: user.assignedForm }),
+
+      let stockOrders = (await PatientForm.find({
+        ...baseFilter,
         type: "stockorder"
       })).length;
 
@@ -29,14 +52,14 @@ router.get('/dashboard', async (req, res) => {
       const todayEnd = new Date();
       todayEnd.setHours(23, 59, 59, 999);
 
-      let singleOrdersToday = (await PatientForm.find({ 
-        ...(user.assignedForm === 'all' ? {} : { formType: user.assignedForm }),
+      let singleOrdersToday = (await PatientForm.find({
+        ...baseFilter,
         type: { $ne: "stockorder" },
         createdAt: { $gte: todayStart, $lte: todayEnd }
       })).length;
-      
-      let stockOrdersToday = (await PatientForm.find({ 
-        ...(user.assignedForm === 'all' ? {} : { formType: user.assignedForm }),
+
+      let stockOrdersToday = (await PatientForm.find({
+        ...baseFilter,
         type: "stockorder",
         createdAt: { $gte: todayStart, $lte: todayEnd }
       })).length;
@@ -58,9 +81,10 @@ router.get('/patients/:type', async (req, res) => {
     if (req.session.userId === 'store_admin_123') return res.redirect('/store/admin');
     try {
       let user = await Doctor.findOne({ _id: req.session.userId })
+      if (!user) return res.redirect('/');
       let type = req.params.type
 
-      let match = { ...(user.assignedForm === 'all' ? {} : { formType: user.assignedForm }) };
+      let match = await buildDoctorPatientFilter(user);
 
       if (type == 'single') {
         match.type = { $ne: "stockorder" };

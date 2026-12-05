@@ -71,6 +71,7 @@
                                                                     <th>Name</th>
                                                                     <th>Email</th>
                                                                     <th>Assigned Form</th>
+                                                                    <th>Portal / State</th>
                                                                     <th>Created At</th>
                                                                     <th>Actions</th>
                                                                 </tr>
@@ -89,6 +90,13 @@
                                                                             </td>
                                                                             <td>
                                                                                 <%= app.assignedForm %>
+                                                                            </td>
+                                                                            <td>
+                                                                                <% if (app.assignedState === 'Odisha') { %>
+                                                                                    <span class="badge bg-warning text-dark">Odisha State Only</span>
+                                                                                <% } else { %>
+                                                                                    <span class="badge bg-primary">All States</span>
+                                                                                <% } %>
                                                                             </td>
 
 
@@ -179,6 +187,13 @@
         <option value="form6">Form 6</option>
     </select>
 </div>
+                                <div class="mb-3">
+                                    <label class="mb-1"><strong>Portal / Assigned State</strong></label>
+                                    <select name="assignedState" class="form-control">
+                                        <option value="all">All States (Default Doctor Portal)</option>
+                                        <option value="Odisha">Odisha State Only (Odisha Doctor Portal)</option>
+                                    </select>
+                                </div>
                                 <div class="mb-3">
                                     <label class="mb-1"><strong>Password</strong></label>
                                     <input type="password" name="password" class="form-control"
@@ -386,6 +401,7 @@
                     const email = form.email.value.trim();
                     const password = form.password.value.trim();
                     const assignedForm = form.assignedForm.value;
+                    const assignedState = form.assignedState ? form.assignedState.value : 'all';
                     
                     
 
@@ -430,7 +446,8 @@
     name,
     email,
     password,
-    assignedForm
+    assignedForm,
+    assignedState
 }
 
 

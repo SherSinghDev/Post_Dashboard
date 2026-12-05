@@ -883,7 +883,7 @@ router.get('/doctor_one/:id', async (req, res) => {
 
 router.post('/doctor_create', async (req, res) => {
     try {
-        let { name, email, password, assignedForm } = req.body;
+        let { name, email, password, assignedForm, assignedState } = req.body;
         let existingUser = await Doctor.findOne({ email });
         if (existingUser) return res.json({ created: false, message: "Email already exists" });
 
@@ -892,7 +892,8 @@ router.post('/doctor_create', async (req, res) => {
             name,
             email,
             password: hashedPassword,
-            assignedForm
+            assignedForm,
+            assignedState: assignedState || 'all'
         });
         res.json({ created: true, message: "Doctor created successfully" });
     } catch (error) {
@@ -903,8 +904,8 @@ router.post('/doctor_create', async (req, res) => {
 
 router.post('/doctor_update/:id', async (req, res) => {
     try {
-        let { name, email, password, assignedForm } = req.body;
-        let updateData = { name, email, assignedForm };
+        let { name, email, password, assignedForm, assignedState } = req.body;
+        let updateData = { name, email, assignedForm, assignedState: assignedState || 'all' };
 
         if (password && password.trim() !== '') {
             updateData.password = await bcrypt.hash(password, 10);
