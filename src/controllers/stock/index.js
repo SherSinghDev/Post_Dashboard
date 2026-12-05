@@ -1183,6 +1183,7 @@ router.get('/users-payments', async (req, res) => {
                 membershipType: doc.membershipType || 'N/A',
                 amount,
                 paymentMode: (doc.payment && doc.payment.mode) ? doc.payment.mode : 'N/A',
+                transactionId: (doc.payment && doc.payment.transactionId) ? doc.payment.transactionId : '',
                 receiptUrl: (doc.payment && doc.payment.receiptUrl) ? doc.payment.receiptUrl : '',
                 createdAt: created,
                 monthKey,

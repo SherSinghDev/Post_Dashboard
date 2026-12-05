@@ -346,6 +346,12 @@
                                                         <strong class="text-success" style="font-size: 14px;">&#8377;<%= rec.amount.toLocaleString('en-IN') %></strong>
                                                         <span class="badge bg-light text-dark border ms-1"><%= rec.paymentMode %></span>
                                                     </div>
+                                                    <% if (rec.transactionId) { %>
+                                                        <div class="mt-1">
+                                                            <span class="text-muted" style="font-size: 11.5px;">Txn ID:</span>
+                                                            <span class="badge bg-light text-dark border font-monospace" style="font-size: 11px;"><%= rec.transactionId %></span>
+                                                        </div>
+                                                    <% } %>
                                                     <div class="text-muted mt-1" style="font-size: 12px;">
                                                         <%= rec.membershipType %>
                                                     </div>

@@ -66,6 +66,39 @@ async function checkEmailAvailability(email) {
   return { available: true };
 }
 
+const ONLINE_PAYMENT_MODES = ['Bank Transfer Slip', 'Paytm', 'Google Pay', 'Phonepe', 'Amazon Pay'];
+
+// Helper to check if a transactionId is unique across Users and UserApplication
+async function checkTransactionIdAvailability(transactionId) {
+  const cleanId = (transactionId || '').trim();
+  if (!cleanId) {
+    return { available: false, message: 'Transaction ID is required for online payments.' };
+  }
+  const escapedId = cleanId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const idRegex = new RegExp(`^${escapedId}$`, 'i');
+
+  const existingUser = await Users.findOne({ 'payment.transactionId': idRegex });
+  if (existingUser) {
+    return {
+      available: false,
+      message: 'This Transaction ID is already used by a verified member. Please enter a unique Transaction ID.'
+    };
+  }
+
+  const existingApp = await UserApplication.findOne({
+    'payment.transactionId': idRegex,
+    approveStatus: { $ne: 'Rejected' }
+  });
+  if (existingApp) {
+    return {
+      available: false,
+      message: 'This Transaction ID is already submitted in another application. Please enter a unique Transaction ID.'
+    };
+  }
+
+  return { available: true };
+}
+
 // ===== POST ROUTE =====
 router.post(
   '/apply',
@@ -101,6 +134,7 @@ router.post(
         membershipType,
         referredBy,
         paymentMode,
+        transactionId,
         referrerName,
         type,
         position,
@@ -114,6 +148,25 @@ router.post(
           created: false,
           message: emailCheck.message
         });
+      }
+
+      const cleanTxnId = (transactionId || '').trim();
+      if (ONLINE_PAYMENT_MODES.includes(paymentMode)) {
+        const txnCheck = await checkTransactionIdAvailability(cleanTxnId);
+        if (!txnCheck.available) {
+          return res.status(400).json({
+            created: false,
+            message: txnCheck.message
+          });
+        }
+      } else if (cleanTxnId) {
+        const txnCheck = await checkTransactionIdAvailability(cleanTxnId);
+        if (!txnCheck.available) {
+          return res.status(400).json({
+            created: false,
+            message: txnCheck.message
+          });
+        }
       }
 
       // extract file paths safely
@@ -165,6 +218,7 @@ router.post(
         assignedDistrict,
         payment: {
           mode: paymentMode,
+          transactionId: cleanTxnId,
           receiptUrl
         }
       });
@@ -297,6 +351,17 @@ router.post('/check-email', async (req, res) => {
   } catch (err) {
     console.error('Error checking email availability:', err);
     res.status(500).json({ available: false, message: 'Server error checking email.' });
+  }
+});
+
+router.post('/check-transaction-id', async (req, res) => {
+  try {
+    const { transactionId } = req.body;
+    const result = await checkTransactionIdAvailability(transactionId);
+    return res.json(result);
+  } catch (err) {
+    console.error('Error checking transaction ID availability:', err);
+    res.status(500).json({ available: false, message: 'Server error checking Transaction ID.' });
   }
 });
 
@@ -974,6 +1039,8 @@ router.post(
         referredBy,
         referrerName,
         paymentMode,
+        paymentTransactionId,
+        transactionId,
         head,
         authority,
         validstart,
@@ -1002,6 +1069,19 @@ router.post(
       let appUser = await UserApplication.findOne({ _id: req.params.id }).select('-approveStatus -_id -__v -createdAt');
       if (!appUser) {
         appUser = await rojgaar.findOne({ _id: req.params.id }).select('-approveStatus -_id -__v -createdAt');
+      }
+
+      const incomingTxnId = (paymentTransactionId !== undefined ? paymentTransactionId : transactionId);
+      const cleanTxnId = (incomingTxnId !== undefined ? String(incomingTxnId) : (appUser && appUser.payment ? (appUser.payment.transactionId || '') : '')).trim();
+      if (cleanTxnId) {
+        const escapedTxn = cleanTxnId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const duplicateTxnUser = await Users.findOne({ 'payment.transactionId': new RegExp(`^${escapedTxn}$`, 'i') });
+        if (duplicateTxnUser) {
+          return res.status(400).json({
+            success: false,
+            message: 'This Transaction ID is already used by an existing verified user. Please use a unique Transaction ID.'
+          });
+        }
       }
 
       // extract file paths safely, taking into account new uploads, existing files, and admin deletions
@@ -1127,6 +1207,7 @@ router.post(
         role: "Coordinator",
         payment: {
           mode: paymentMode,
+          transactionId: cleanTxnId,
           receiptUrl
         }
       });

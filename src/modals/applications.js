@@ -154,6 +154,11 @@ const userApplySchema = new Schema({
     receiptUrl: {
       type: String,
     },
+    transactionId: {
+      type: String,
+      trim: true,
+      default: '',
+    },
 
   },
   parentUser: {

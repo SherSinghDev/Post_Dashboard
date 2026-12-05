@@ -378,6 +378,8 @@ router.post(
                 membershipType,
                 referredBy,
                 paymentMode,
+                paymentTransactionId,
+                transactionId,
                 head,
                 authority,
                 type,
@@ -400,8 +402,24 @@ router.post(
             const existingReceipt = appUser && appUser.payment ? appUser.payment.receiptUrl : null;
             const receiptUrl = (req.body.remove_receiptUrl === 'true') ? null : (req.files && req.files['receiptUrl'] ? `/uploads/documents/${req.files['receiptUrl'][0].filename}` : existingReceipt);
             const finalPaymentMode = paymentMode || (appUser && appUser.payment ? appUser.payment.mode : undefined);
+            const incomingTxnId = (paymentTransactionId !== undefined ? paymentTransactionId : transactionId);
+            const finalTxnId = (incomingTxnId !== undefined ? String(incomingTxnId) : (appUser && appUser.payment ? (appUser.payment.transactionId || '') : '')).trim();
 
-            const paymentObj = { receiptUrl };
+            if (finalTxnId) {
+                const escapedTxn = finalTxnId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                const dupTxn = await Users.findOne({
+                    _id: { $ne: req.params.id },
+                    'payment.transactionId': new RegExp(`^${escapedTxn}$`, 'i')
+                });
+                if (dupTxn) {
+                    return res.status(400).json({
+                        success: false,
+                        message: 'This Transaction ID is already used by another user.'
+                    });
+                }
+            }
+
+            const paymentObj = { receiptUrl, transactionId: finalTxnId };
             if (finalPaymentMode) paymentObj.mode = finalPaymentMode;
 
             // create a new application document

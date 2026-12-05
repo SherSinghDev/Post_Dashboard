@@ -47,6 +47,7 @@
                                                                     <th>Position</th>
                                                                     <th>Assigned District</th>
                                                                     <th>Parent User / पालक</th>
+                                                                    <th>Transaction ID</th>
                                                                     <th>Receipt / रसीद</th>
                                                                     <th>Applied On</th>
                                                                     <th>Approve Status</th>
@@ -109,6 +110,14 @@
                                                                                     </div>
                                                                                 <% } else { %>
                                                                                     <span class="badge bg-light text-muted border">Direct / None</span>
+                                                                                <% } %>
+                                                                            </td>
+
+                                                                            <td>
+                                                                                <% if (app.payment && app.payment.transactionId) { %>
+                                                                                    <span class="badge bg-light text-dark border font-monospace"><%= app.payment.transactionId %></span>
+                                                                                <% } else { %>
+                                                                                    <span class="text-muted small">N/A</span>
                                                                                 <% } %>
                                                                             </td>
 
@@ -175,7 +184,7 @@
                                                                         <% }) %>
                                                                             <% } else { %>
                                                                                 <tr>
-                                                                                    <td colspan="15"
+                                                                                    <td colspan="16"
                                                                                         class="text-center text-muted">
                                                                                         No applications found</td>
                                                                                 </tr>
@@ -475,6 +484,12 @@
                                                         <input type="text" name="paymentMode" class="form-control" readonly placeholder="N/A">
                                                     </div>
                                                     <div class="col-md-6">
+                                                        <label class="mb-1"><strong>Transaction ID</strong></label>
+                                                        <input type="text" name="paymentTransactionId" class="form-control" placeholder="N/A">
+                                                    </div>
+                                                </div>
+                                                <div class="row mb-3">
+                                                    <div class="col-12">
                                                         <label class="mb-1"><strong>Payment Receipt</strong></label>
                                                         <input type="file" name="receiptUrl" id="file-receiptUrl" class="form-control d-none" accept="image/*,.pdf">
                                                         <input type="hidden" name="remove_receiptUrl" id="remove-receiptUrl" value="false">
@@ -578,7 +593,7 @@
                     $('#no-search-results').remove();
                     if (visibleCount === 0 && value !== '') {
                         $('.main-table tbody').append(
-                            '<tr id="no-search-results"><td colspan="15" class="text-center text-muted py-3">No matching applications found</td></tr>'
+                            '<tr id="no-search-results"><td colspan="16" class="text-center text-muted py-3">No matching applications found</td></tr>'
                         );
                     }
                 }

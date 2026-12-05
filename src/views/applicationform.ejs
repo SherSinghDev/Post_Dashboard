@@ -416,6 +416,24 @@
                                                 </div>
                                             </div>
 
+                                            <!-- Transaction ID (Shown for Online Payment Modes) -->
+                                            <div class="row g-3 mb-4" id="transactionIdSection" style="display: none;">
+                                                <div class="col-md-6">
+                                                    <div class="d-flex flex-column flex-sm-row align-items-sm-center">
+                                                        <label class="mb-2 mb-sm-0 me-sm-3 fw-bold text-nowrap"
+                                                            style="min-width: 140px;">
+                                                            Transaction ID <span class="text-danger">*</span>:
+                                                        </label>
+                                                        <div class="w-100">
+                                                            <input type="text" name="transactionId" id="transactionIdInput"
+                                                                class="form-control"
+                                                                placeholder="Enter unique Transaction ID / UTR">
+                                                            <small id="txn-status-msg" class="d-block mt-1"></small>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
                                             <div class="text-center mt-4">
                                                 <button type="button" id="payNow"
                                                     class="btn btn-success px-5 py-3 fw-bold text-white shadow"
@@ -653,6 +671,82 @@
             }
         });
 
+        const ONLINE_PAYMENT_MODES = ['Bank Transfer Slip', 'Paytm', 'Google Pay', 'Phonepe', 'Amazon Pay'];
+
+        function isOnlinePaymentMode(mode) {
+            return ONLINE_PAYMENT_MODES.includes(mode);
+        }
+
+        $('#paymentMode').on('change', function () {
+            const mode = $(this).val();
+            if (isOnlinePaymentMode(mode)) {
+                $('#transactionIdSection').slideDown();
+            } else {
+                $('#transactionIdSection').slideUp();
+                $('#transactionIdInput').val('');
+                $('#txn-status-msg').text('').removeClass('text-danger text-success fw-semibold');
+            }
+        });
+
+        async function checkTransactionIdAvailability(showAlert = true) {
+            const mode = $('#paymentMode').val();
+            const txnId = $('#transactionIdInput').val()?.trim();
+            const $msg = $('#txn-status-msg');
+
+            if (!isOnlinePaymentMode(mode) && !txnId) {
+                $msg.text('').removeClass('text-danger text-success fw-semibold');
+                return true;
+            }
+
+            if (isOnlinePaymentMode(mode) && !txnId) {
+                $msg.text('Transaction ID is required for online payments.').removeClass('text-success').addClass('text-danger fw-semibold');
+                if (showAlert) {
+                    Swal.fire({
+                        icon: "warning",
+                        title: "Transaction ID Required",
+                        text: "Please enter the Transaction ID for your online payment."
+                    });
+                }
+                return false;
+            }
+
+            try {
+                const response = await fetch('/applications/check-transaction-id', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ transactionId: txnId })
+                });
+                const result = await response.json();
+
+                if (result && !result.available) {
+                    $msg.text(result.message).removeClass('text-success').addClass('text-danger fw-semibold');
+                    if (showAlert) {
+                        Swal.fire({
+                            icon: "warning",
+                            title: "Duplicate Transaction ID",
+                            text: result.message
+                        });
+                    }
+                    return false;
+                } else {
+                    $msg.text('Transaction ID is valid and unique').removeClass('text-danger fw-semibold').addClass('text-success');
+                    return true;
+                }
+            } catch (err) {
+                console.error("Error checking transaction ID availability", err);
+                return true;
+            }
+        }
+
+        $('#transactionIdInput').on('blur', function () {
+            if ($(this).val().trim()) {
+                checkTransactionIdAvailability(true);
+            }
+        });
+        $('#transactionIdInput').on('input', function () {
+            $('#txn-status-msg').text('').removeClass('text-danger text-success fw-semibold');
+        });
+
         async function checkEmailAvailability(showAlert = true) {
             const email = $('input[name="email"]').val()?.trim();
             const $msg = $('#email-status-msg');
@@ -817,6 +911,13 @@
             const receiptInput = document.getElementById('receiptUrlInput');
             if (!receiptInput.files || receiptInput.files.length === 0) {
                 Swal.fire("Please upload your Payment Receipt");
+                return;
+            }
+
+            // 🔹 Check Transaction ID (required for online payments & must be unique)
+            const isTxnValid = await checkTransactionIdAvailability(true);
+            if (!isTxnValid) {
+                $('#transactionIdInput').focus();
                 return;
             }
 

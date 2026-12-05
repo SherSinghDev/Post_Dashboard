@@ -209,6 +209,11 @@ const userSchema = new mongoose.Schema({
         receiptUrl: {
             type: String,
         },
+        transactionId: {
+            type: String,
+            trim: true,
+            default: '',
+        },
     },
 
     type: String,
