@@ -95,20 +95,24 @@ router.get('/patients/:type', async (req, res) => {
 
       // Add date filtering
       let dateQuery = req.query.date;
-      if (!dateQuery) {
-        // default to current date
-        const today = new Date();
-        const yyyy = today.getFullYear();
-        const mm = String(today.getMonth() + 1).padStart(2, '0');
-        const dd = String(today.getDate()).padStart(2, '0');
-        dateQuery = `${yyyy}-${mm}-${dd}`;
-      }
+      if (dateQuery !== 'all') {
+        if (!dateQuery) {
+          // default to current date
+          const today = new Date();
+          const yyyy = today.getFullYear();
+          const mm = String(today.getMonth() + 1).padStart(2, '0');
+          const dd = String(today.getDate()).padStart(2, '0');
+          dateQuery = `${yyyy}-${mm}-${dd}`;
+        }
 
-      let startDate = new Date(dateQuery);
-      startDate.setHours(0, 0, 0, 0);
-      let endDate = new Date(dateQuery);
-      endDate.setHours(23, 59, 59, 999);
-      match.createdAt = { $gte: startDate, $lte: endDate };
+        let startDate = new Date(dateQuery);
+        if (!isNaN(startDate.getTime())) {
+          startDate.setHours(0, 0, 0, 0);
+          let endDate = new Date(dateQuery);
+          endDate.setHours(23, 59, 59, 999);
+          match.createdAt = { $gte: startDate, $lte: endDate };
+        }
+      }
 
       const result = await PatientForm.aggregate([
         {
