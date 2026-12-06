@@ -1548,33 +1548,44 @@ router.post(
         tempId = '2319899531822263'
       }
 
-      const payload = {
-        sender: "917417271707",
-        to: `+91${mobileNumber}`,
-        templateId: tempId,
+      if (tempId) {
+        try {
+          const payload = {
+            sender: "917417271707",
+            to: `+91${mobileNumber}`,
+            templateId: tempId,
 
-        // If template has header
-        //   headerVariables: ["https://bol7.com/logo.png"],
+            // If template has header
+            //   headerVariables: ["https://bol7.com/logo.png"],
 
-        bodyVariables: patientName,
+            bodyVariables: patientName,
 
-        // If template has button
-        //   buttonVariables: ["Verify Now"],
-      };
+            // If template has button
+            //   buttonVariables: ["Verify Now"],
+          };
 
-      const response = await fetch(
-        "https://chat.bol7.com/api/whatsapp/SendTemplate",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(payload),
+          const response = await fetch(
+            "https://chat.bol7.com/api/whatsapp/SendTemplate",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(payload),
+            }
+          );
+
+          const rawText = await response.text();
+          try {
+            const data = JSON.parse(rawText);
+            console.log("Bol7 Response:", data);
+          } catch (parseErr) {
+            console.warn("Bol7 non-JSON response:", response.status, rawText.slice(0, 200));
+          }
+        } catch (bol7Err) {
+          console.error("Bol7 WhatsApp error:", bol7Err.message);
         }
-      );
-
-      const data = await response.json();
-      console.log("Bol7 Response:", data);
+      }
 
 
 
