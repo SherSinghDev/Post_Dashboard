@@ -231,6 +231,7 @@ const userSchema = new mongoose.Schema({
     },
     lastLogin: { type: Date, default: Date.now },
     isSuspended: { type: Boolean, default: false },
+    inactivityResetAt: { type: Date, default: null },
     salaryEmailStatus: {
         type: String,
         enum: ['sent', 'failed', 'not_sent'],

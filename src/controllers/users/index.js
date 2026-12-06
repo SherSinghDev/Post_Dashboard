@@ -100,7 +100,12 @@ router.post('/suspend/:id', async (req, res) => {
             if (adminUser.role === 'Admin') {
                 let targetUser = await Users.findOne({ _id: req.params.id })
                 if (targetUser) {
-                    await Users.updateOne({ _id: req.params.id }, { $set: { isSuspended: req.body.suspend } });
+                    const shouldSuspend = req.body.suspend === true || req.body.suspend === 'true';
+                    const updateFields = { isSuspended: shouldSuspend };
+                    if (!shouldSuspend) {
+                        updateFields.inactivityResetAt = new Date();
+                    }
+                    await Users.updateOne({ _id: req.params.id }, { $set: updateFields });
                     res.json({ success: true })
                 } else {
                     res.json({ success: false, message: "User not found" })

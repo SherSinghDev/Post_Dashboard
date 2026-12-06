@@ -61,10 +61,11 @@ async function getUserInactivityDetails(user) {
     // User creation date (or lastLogin/current Date)
     const baseDate = user.createdAt ? new Date(user.createdAt) : (user.lastLogin ? new Date(user.lastLogin) : new Date());
 
-    // Most recent activity across both factors
+    // Most recent activity across both factors (and any admin unsuspend reset)
     const activityDates = [];
     if (latestPatientDate) activityDates.push(latestPatientDate);
     if (latestStockTxDate) activityDates.push(latestStockTxDate);
+    if (user.inactivityResetAt) activityDates.push(new Date(user.inactivityResetAt));
 
     let lastActivityDate;
     if (activityDates.length > 0) {
