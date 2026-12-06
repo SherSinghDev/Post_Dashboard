@@ -189,14 +189,16 @@
 </div>
                                 <div class="mb-3">
                                     <label class="mb-1"><strong>Portal / Assigned State</strong></label>
-                                    <select name="assignedState" class="form-control">
+                                    <select name="assignedState" id="assignedStateSelect" class="form-control selectpicker" data-live-search="true" title="Search & Select State...">
                                         <option value="all">All States (Default Doctor Portal)</option>
+                                        <option value="Andaman and Nicobar Islands">Andaman and Nicobar Islands</option>
                                         <option value="Andhra Pradesh">Andhra Pradesh</option>
                                         <option value="Arunachal Pradesh">Arunachal Pradesh</option>
                                         <option value="Assam">Assam</option>
                                         <option value="Bihar">Bihar</option>
                                         <option value="Chandigarh">Chandigarh</option>
                                         <option value="Chhattisgarh">Chhattisgarh</option>
+                                        <option value="Dadra and Nagar Haveli and Daman and Diu">Dadra and Nagar Haveli and Daman and Diu</option>
                                         <option value="Delhi">Delhi</option>
                                         <option value="Goa">Goa</option>
                                         <option value="Gujarat">Gujarat</option>
@@ -207,6 +209,7 @@
                                         <option value="Karnataka">Karnataka</option>
                                         <option value="Kerala">Kerala</option>
                                         <option value="Ladakh">Ladakh</option>
+                                        <option value="Lakshadweep">Lakshadweep</option>
                                         <option value="Madhya Pradesh">Madhya Pradesh</option>
                                         <option value="Maharashtra">Maharashtra</option>
                                         <option value="Manipur">Manipur</option>
@@ -298,8 +301,6 @@
             <script src="/js/deznav-init.js"></script>
             <script src="/js/demo.js"></script>
             <script src="/js/styleSwitcher.js"></script>
-            <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
-            <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
             <script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert2/11.23.0/sweetalert2.min.js"></script>
             <script src="/js/pages/patients.js"></script>
             <script>
@@ -395,6 +396,10 @@
 
                                 // 🧩 Fill top-level and nested data
                                 fillForm(app);
+                                if ($.fn.selectpicker) {
+                                    $('#assignedStateSelect').selectpicker('val', app.assignedState || 'all');
+                                    $('#assignedStateSelect').selectpicker('refresh');
+                                }
                                 $('.edit-modal').modal('show');
                             }
                         })
@@ -406,12 +411,14 @@
 
 
                 $(document).on('click', '.add-btn', function () {
-
+                    document.getElementById('edit-form').reset();
                     $('#edit-form').attr('data-url', '/users/doctor_create')
                     $('.modal-title').text("Create Doctor")
+                    if ($.fn.selectpicker) {
+                        $('#assignedStateSelect').selectpicker('val', 'all');
+                        $('#assignedStateSelect').selectpicker('refresh');
+                    }
                     $('.edit-modal').modal('show');
-
-
                 });
 
 
