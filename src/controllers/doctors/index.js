@@ -13,15 +13,24 @@ async function buildDoctorPatientFilter(doctorUser) {
     filter.formType = doctorUser.assignedForm;
   }
 
-  if (doctorUser && doctorUser.assignedState && doctorUser.assignedState.toLowerCase() === 'odisha') {
-    const odishaUsers = await User.find({
-      state: { $regex: /odisha|orissa/i }
+  if (doctorUser && doctorUser.assignedState && doctorUser.assignedState.trim() && doctorUser.assignedState.toLowerCase() !== 'all') {
+    const rawState = doctorUser.assignedState.trim();
+    let stateRegex;
+    if (/^(odisha|orissa)$/i.test(rawState)) {
+      stateRegex = /odisha|orissa/i;
+    } else {
+      const escapedState = rawState.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      stateRegex = new RegExp(escapedState, 'i');
+    }
+
+    const stateUsers = await User.find({
+      state: stateRegex
     }).select('userId').lean();
-    const odishaUserIds = odishaUsers.map(u => u.userId).filter(Boolean);
+    const stateUserIds = stateUsers.map(u => u.userId).filter(Boolean);
 
     filter.$or = [
-      { state: { $regex: /odisha|orissa/i } },
-      ...(odishaUserIds.length > 0 ? [{ referredBy: { $in: odishaUserIds } }] : [])
+      { state: stateRegex },
+      ...(stateUserIds.length > 0 ? [{ referredBy: { $in: stateUserIds } }] : [])
     ];
   }
 

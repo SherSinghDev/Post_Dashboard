@@ -24,7 +24,7 @@ const doctorSchema = new Schema({
   },
   assignedState: {
     type: String,
-    enum: ["all", "Odisha"],
+    trim: true,
     default: "all",
   },
   createdAt: {
