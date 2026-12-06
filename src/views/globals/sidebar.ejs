@@ -268,6 +268,18 @@
         <ul class="metismenu" id="menu">
             <li class="menu-title">Main Navigation</li>
 
+            <% if(user.role === 'rojgaar_admin') { %>
+                <!-- Rojgaar Sathi (Dedicated Rojgaar Admin) -->
+                <li>
+                    <a href="/applications/rojgaar/applied" aria-expanded="false">
+                        <span class="nav-icon-box">
+                            <i class="fas fa-briefcase"></i>
+                        </span>
+                        <span class="nav-text">Rojgaar Sathi</span>
+                    </a>
+                </li>
+            <% } else { %>
+
             <!-- Dashboard -->
             <li>
                 <a href="/" aria-expanded="false">
@@ -605,6 +617,7 @@
                                                             </li>
 
                                                             <div class="deznav-divider"></div>
+            <% } %>
 
                                                             <!-- Log Out -->
                                                             <li class="logout-nav-item">

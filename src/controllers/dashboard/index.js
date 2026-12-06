@@ -53,6 +53,10 @@ router.get('/', async (req, res) => {
             return res.redirect('/auth/login');
         }
 
+        if (user.role === 'rojgaar_admin') {
+            return res.redirect('/applications/rojgaar/applied');
+        }
+
         if (user.role == 'Coordinator') {
             verified = (await Users.find({ referredBy: user.userId })).length
             patients = (await PatientForm.find({ referredBy: user.userId, "otherStatus.doctorStatus": { $in: [null, ""] }, "otherStatus.supportStatus": { $in: [null, "", undefined] } })).length
