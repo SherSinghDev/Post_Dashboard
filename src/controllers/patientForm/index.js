@@ -4,6 +4,7 @@ const multer = require('multer');
 let Users = require('../../modals/users');
 let Orders = require('../../modals/orders');
 const PatientForm = require('../../modals/patientForm');
+const { getNextSequentialFormType } = require('../../modals/systemSetting');
 const { sendToSuperfone } = require('../../services/superfoneWebhook');
 
 // ===== MULTER CONFIGURATION =====
@@ -48,6 +49,9 @@ router.post(
 
       // extract file paths safely
       let medicalReport = req.file ? `/uploads/documents/${req.file.filename}` : null;
+
+      // Assign formType sequentially (form1 -> form2 -> ... -> formN -> form1)
+      formType = await getNextSequentialFormType();
 
       // 🧩 Find the last patient entry for this formType
       const lastPatient = await PatientForm.findOne({ formType })
@@ -1376,11 +1380,7 @@ router.get('/:userid', async (req, res) => {
   let type = 'singleorder'
   let user = await Users.findOne({ userId: id }).select('type')
   let users = await Users.find({ role: "Coordinator" }).select('name referralCode userId -_id');
-  let forms = ["form1", 'form2', 'form3', 'form4', 'form5', 'form6']
-  let random = Math.floor(Math.random() * 6)
-
-  // let formType = req.params.formType
-  let formType = forms[random]
+  let formType = 'form1';
   if (user && user.type) {
     type = user.type
   }
@@ -1491,9 +1491,6 @@ router.post(
 
       // extract file paths safely
       // let medicalReport = req.file ? `/uploads/documents/${req.file.filename}` : null;
-
-      // 🧩 Find the last patient entry for this formType
-
 
       // update application document
       let formUser = await PatientForm.findByIdAndUpdate(

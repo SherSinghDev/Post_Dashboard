@@ -54,9 +54,23 @@
         ***********************************-->
                             <div class="content-body">
                                 <div class="container">
-                                    <div class="text-end">
-                                        <a href="javascript:void(0);" class="btn btn-primary me-1 add-btn">+ New Doctor</a>
-
+                                    <div class="card mb-3">
+                                        <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
+                                            <div>
+                                                <h5 class="mb-1 fw-bold">Doctor Form Distribution Settings</h5>
+                                                <small class="text-muted">
+                                                    Patient forms are distributed sequentially: <strong>form1 &rarr; form2 &rarr; ... &rarr; form<%= typeof doctorCount !== 'undefined' ? doctorCount : 5 %> &rarr; form1</strong>
+                                                </small>
+                                            </div>
+                                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                                <form id="doctor-count-form" class="d-flex align-items-center gap-2">
+                                                    <label for="doctorCountInput" class="fw-bold mb-0 text-nowrap">Doctors Count:</label>
+                                                    <input type="number" id="doctorCountInput" name="doctorCount" class="form-control form-control-sm" style="width: 90px;" min="1" max="50" value="<%= typeof doctorCount !== 'undefined' ? doctorCount : 5 %>" required>
+                                                    <button type="submit" class="btn btn-sm btn-success text-nowrap">Update Count</button>
+                                                </form>
+                                                <a href="javascript:void(0);" class="btn btn-primary btn-sm add-btn text-nowrap">+ New Doctor</a>
+                                            </div>
+                                        </div>
                                     </div>
 
                                     <div class="row mt-2">
@@ -177,14 +191,12 @@
                                 </div>
                                 <div class="mb-3">
     <label class="mb-1"><strong>Assigned Form</strong></label>
-    <select name="assignedForm" class="form-control">
+    <select name="assignedForm" id="assignedFormSelect" class="form-control">
         <option value="all">All Forms</option>
-        <option value="form1">Form 1</option>
-        <option value="form2">Form 2</option>
-        <option value="form3">Form 3</option>
-        <option value="form4">Form 4</option>
-        <option value="form5">Form 5</option>
-        <option value="form6">Form 6</option>
+        <% const totalFormsCount = (typeof doctorCount !== 'undefined' && doctorCount) ? doctorCount : 5; %>
+        <% for (let i = 1; i <= totalFormsCount; i++) { %>
+            <option value="form<%= i %>">Form <%= i %></option>
+        <% } %>
     </select>
 </div>
                                 <div class="mb-3">
@@ -304,6 +316,38 @@
             <script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert2/11.23.0/sweetalert2.min.js"></script>
             <script src="/js/pages/patients.js"></script>
             <script>
+                // Update Doctors Count for sequential form distribution
+                $(document).on('submit', '#doctor-count-form', async function (e) {
+                    e.preventDefault();
+                    const doctorCount = parseInt($('#doctorCountInput').val(), 10);
+                    if (isNaN(doctorCount) || doctorCount < 1 || doctorCount > 50) {
+                        Swal.fire({ icon: 'warning', title: 'Invalid Count', text: 'Please enter a number between 1 and 50.' });
+                        return;
+                    }
+                    try {
+                        const res = await fetch('/users/doctor_count', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ doctorCount })
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Updated!',
+                                text: data.message,
+                                timer: 1600,
+                                showConfirmButton: false
+                            });
+                            setTimeout(() => location.reload(), 1600);
+                        } else {
+                            Swal.fire({ icon: 'error', title: 'Error', text: data.message || 'Could not update count.' });
+                        }
+                    } catch (err) {
+                        Swal.fire({ icon: 'error', title: 'Network Error', text: err.message });
+                    }
+                });
+
                 // delete
                 $(document).on('click', '.delete-btn', function () {
                     Swal.fire({

@@ -858,6 +858,8 @@ router.get('/network/details/:id', async (req, res) => {
 });
 
 // ================= DOCTOR MANAGEMENT ROUTES =================
+const { SystemSetting, getDoctorDistributionConfig } = require('../../modals/systemSetting');
+
 router.get('/doctors', async (req, res) => {
     if (req.session.userId) {
         try {
@@ -866,7 +868,13 @@ router.get('/doctors', async (req, res) => {
                 return res.redirect('/')
             }
             let doctors = await Doctor.find().sort({ createdAt: -1 })
-            res.render('doctors_admin', { users: doctors, user, page: "Doctors" })
+            const distConfig = await getDoctorDistributionConfig();
+            res.render('doctors_admin', {
+                users: doctors,
+                user,
+                page: "Doctors",
+                doctorCount: distConfig.doctorCount || 5
+            })
         } catch (error) {
             console.log(error);
             res.redirect('/')
@@ -875,6 +883,38 @@ router.get('/doctors', async (req, res) => {
         res.redirect('/auth/login')
     }
 })
+
+router.post('/doctor_count', async (req, res) => {
+    if (!req.session.userId) {
+        return res.status(401).json({ success: false, message: 'Unauthenticated' });
+    }
+    try {
+        const adminUser = await Users.findOne({ _id: req.session.userId });
+        if (!adminUser || adminUser.role !== 'Admin') {
+            return res.status(403).json({ success: false, message: 'Unauthorized' });
+        }
+
+        const count = parseInt(req.body.doctorCount, 10);
+        if (isNaN(count) || count < 1 || count > 50) {
+            return res.status(400).json({ success: false, message: 'Doctor count must be between 1 and 50.' });
+        }
+
+        await SystemSetting.findOneAndUpdate(
+            { key: 'doctor_distribution' },
+            { $set: { doctorCount: count } },
+            { upsert: true, new: true }
+        );
+
+        res.json({
+            success: true,
+            doctorCount: count,
+            message: `Doctors count updated to ${count}. Patient forms will distribute across form1 to form${count}.`
+        });
+    } catch (error) {
+        console.error('Error updating doctor count:', error);
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
 
 router.get('/doctor_one/:id', async (req, res) => {
     try {
