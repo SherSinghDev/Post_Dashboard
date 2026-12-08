@@ -8,6 +8,196 @@ const patientForm = require('../../modals/patientForm');
 const SalaryTransaction = require('../../modals/salary');
 const upload = require('../../multer');
 
+const SPEEDBOX_BASE_URL = (process.env.SPEEDBOX_BASE_URL || 'https://app.speedbox.in/api').replace(/\/+$/, '');
+const SPEEDBOX_API_KEY = process.env.SPEEDBOX_API_KEY || '';
+
+
+// ===== CREATE ORDER WITH SPEEDBOX =====
+router.post("/create-order-with-speedbox", async (req, res) => {
+    try {
+        if (!SPEEDBOX_API_KEY) {
+            return res.status(400).json({
+                success: false,
+                error: "SpeedBox API key (SPEEDBOX_API_KEY) is not configured in .env."
+            });
+        }
+
+        const {
+            patientName,
+            mobileNumber,
+            houseOrStreet,
+            cityOrDistrict,
+            state,
+            pinCode,
+            pickupLocation,
+            paymentMode,
+            skuId,
+            invoiceValue,
+            productName,
+            productQuantity,
+            unitPrice,
+            weight,
+            length,
+            breadth,
+            height,
+            id,
+            channel,
+            orderId,
+            email,
+            landmark,
+            pickAddressId,
+            returnAddressId
+        } = req.body;
+
+        const isCOD = String(paymentMode || '').toUpperCase() === 'COD';
+        const invoiceNum = orderId && String(orderId).trim() ? String(orderId).trim() : `BSRF-${Date.now()}`;
+        const resolvedPickId = String(pickAddressId || process.env.SPEEDBOX_PICK_ADDRESS_ID || "160");
+        const resolvedReturnId = String(returnAddressId || process.env.SPEEDBOX_RETURN_ADDRESS_ID || resolvedPickId);
+
+        const speedboxPayload = {
+            consignee_name: patientName,
+            consignee_mobile: mobileNumber,
+            consignee_phone: mobileNumber,
+            consignee_emailid: email || "bsrfngo@gmail.com",
+            consignee_address1: houseOrStreet,
+            consignee_address2: landmark || cityOrDistrict || "",
+            address_type: "Home",
+            consignee_pincode: String(pinCode || ''),
+            consignee_city: cityOrDistrict,
+            consignee_state: state,
+            consignee_country: "India",
+            invoice_number: invoiceNum,
+            payment_mode: isCOD ? "COD" : "PREPAID",
+            express_type: "surface",
+            is_ndd: "0",
+            order_amount: String(invoiceValue || "0"),
+            cod_amount: isCOD ? String(invoiceValue || "0") : "0",
+            shipment_weight: String(weight || "0.5"),
+            shipment_length: String(length || "10"),
+            shipment_width: String(breadth || "10"),
+            shipment_height: String(height || "10"),
+            pick_address_id: resolvedPickId,
+            return_address_id: resolvedReturnId,
+            seller_id: "",
+            ewaybill_number: "",
+            products: [
+                {
+                    product_name: productName || "Ayurvedic Medicine",
+                    product_quantity: String(productQuantity || "1"),
+                    product_value: String(unitPrice || invoiceValue || "0"),
+                    product_category: "Healthcare",
+                    product_description: "",
+                    product_sku: skuId || "BSRF-MED-01",
+                    product_hsnsac: "",
+                    product_taxper: 0
+                }
+            ]
+        };
+
+        const sbResponse = await fetch(`${SPEEDBOX_BASE_URL}/CreateOrder`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "signature": SPEEDBOX_API_KEY
+            },
+            body: JSON.stringify(speedboxPayload)
+        });
+
+        const rawText = await sbResponse.text();
+        let sbData;
+        try {
+            sbData = JSON.parse(rawText);
+        } catch (parseErr) {
+            console.error("SpeedBox non-JSON response:", sbResponse.status, rawText.slice(0, 300));
+            return res.status(502).json({
+                success: false,
+                error: `SpeedBox API returned non-JSON response (HTTP ${sbResponse.status}).`
+            });
+        }
+
+        if (!sbResponse.ok || !sbData.status || sbData.error) {
+            return res.status(400).json({
+                success: false,
+                error: sbData.response || sbData.message || "SpeedBox order creation failed.",
+                data: sbData
+            });
+        }
+
+        const pat = await patientForm.findOne({ _id: id });
+        const waybill = sbData.waybill ? String(sbData.waybill) : "";
+        const sbOrderId = sbData.speedbox_orderid ? String(sbData.speedbox_orderid) : invoiceNum;
+        const initialStatus = sbData.order_status || "Manifested";
+
+        const savedOrder = await patientOrder.create({
+            provider: "speedbox",
+            message: sbData.response || "Order placed successfully.",
+            orderId: sbOrderId,
+            client_order_id: invoiceNum,
+            invoice_number: invoiceNum,
+            orderStatus: initialStatus,
+            awb_number: waybill,
+            patientId: id,
+            userId: pat ? pat.referredBy : "",
+            payment_mode: isCOD ? "COD" : "Prepaid",
+            invoice_value: Number(invoiceValue) || 0,
+            cod_amount: isCOD ? (Number(invoiceValue) || 0) : 0,
+            channel_name: channel || "SpeedBox",
+            courier_id: {
+                name: sbData.carrier || "SpeedBox"
+            },
+            delivery_details: {
+                to_name: patientName,
+                to_phone_number: mobileNumber,
+                to_address: houseOrStreet,
+                to_country: "India",
+                to_email: email || "bsrfngo@gmail.com",
+                to_pincode: String(pinCode || ''),
+                to_city: cityOrDistrict,
+                to_state: state
+            },
+            pickup_details: {
+                from_name: "Ravi Kant Kaushal",
+                from_address: pickupLocation || ""
+            },
+            item_list: [
+                {
+                    units: Number(productQuantity) || 1,
+                    item_name: productName,
+                    sku_id: skuId,
+                    selling_price: Number(unitPrice) || 0
+                }
+            ],
+            shipment_detail: [
+                {
+                    item_weight: Number(weight) || 0.5,
+                    item_length: Number(length) || 10,
+                    item_breadth: Number(breadth) || 10,
+                    item_height: Number(height) || 10
+                }
+            ]
+        });
+
+        await patientForm.findByIdAndUpdate(id, {
+            "otherStatus.trackingIdStatus": waybill || sbOrderId,
+            "otherStatus.deliveryStatus": initialStatus
+        });
+
+        return res.json({
+            success: true,
+            message: sbData.response || "Order placed successfully with SpeedBox!",
+            waybill,
+            speedbox_orderid: sbOrderId,
+            carrier: sbData.carrier || "SpeedBox",
+            order: savedOrder
+        });
+    } catch (error) {
+        console.error("SpeedBox CreateOrder Error:", error);
+        return res.status(500).json({
+            success: false,
+            error: error.message || "Server error creating SpeedBox order."
+        });
+    }
+});
 
 // auth function
 async function authApi() {
@@ -1585,6 +1775,31 @@ router.get('/details/:awb', async (req, res) => {
             track = mainData[0] || []
         }
 
+        // ==============================
+        // 🚀 SPEEDBOX TRACKING
+        // ==============================
+        else if (order.provider === "speedbox") {
+            const response = await fetch(`${SPEEDBOX_BASE_URL}/ShipmentTracking`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "signature": SPEEDBOX_API_KEY
+                },
+                body: JSON.stringify({ waybill: awb })
+            });
+
+            const data = await response.json();
+            const scans = Array.isArray(data.trackingdata) ? data.trackingdata : [];
+            const latestScan = scans.length > 0 ? scans[scans.length - 1] : null;
+            track = latestScan
+                ? {
+                    ...data,
+                    currentStatus: latestScan.Status || order.orderStatus || '',
+                    current_status: latestScan.Status || order.orderStatus || ''
+                }
+                : null;
+        }
+
         else {
             return res.json({
                 success: false,
@@ -1724,6 +1939,25 @@ router.delete('/cancel-order/:awb', async (req, res) => {
             console.log("📦 SmartShip Cancel:", result);
 
 
+        }
+
+        // ==============================
+        // 🚀 SPEEDBOX CANCEL
+        // ==============================
+        else if (order.provider === "speedbox") {
+            const response = await fetch(`${SPEEDBOX_BASE_URL}/CancelOrder`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "signature": SPEEDBOX_API_KEY
+                },
+                body: JSON.stringify({
+                    waybill: awb,
+                    reason: "Order Cancelled by admin"
+                })
+            });
+            result = await response.json();
+            console.log("📦 SpeedBox Cancel:", result);
         }
 
         else {
