@@ -971,6 +971,87 @@
 
 
 
+                function hindiToEnglishName(input) {
+                    if (!input) return '';
+                    const str = String(input);
+                    if (!/[\u0900-\u097F]/.test(str)) return str;
+
+                    const vowels = {
+                        'अ': 'a', 'आ': 'aa', 'इ': 'i', 'ई': 'ee', 'उ': 'u', 'ऊ': 'oo',
+                        'ऋ': 'ri', 'ए': 'e', 'ऐ': 'ai', 'ओ': 'o', 'औ': 'au',
+                        'अं': 'an', 'अः': 'ah', 'ऑ': 'o'
+                    };
+                    const matras = {
+                        'ा': 'a', 'ि': 'i', 'ी': 'ee', 'ु': 'u', 'ू': 'oo',
+                        'ृ': 'ri', 'े': 'e', 'ै': 'ai', 'ो': 'o', 'ौ': 'au', 'ॉ': 'o'
+                    };
+                    const consonants = {
+                        'क': 'k', 'ख': 'kh', 'ग': 'g', 'घ': 'gh', 'ङ': 'n',
+                        'च': 'ch', 'छ': 'chh', 'ज': 'j', 'झ': 'jh', 'ञ': 'n',
+                        'ट': 't', 'ठ': 'th', 'ड': 'd', 'ढ': 'dh', 'ण': 'n',
+                        'त': 't', 'थ': 'th', 'द': 'd', 'ध': 'dh', 'न': 'n',
+                        'प': 'p', 'फ': 'ph', 'ब': 'b', 'भ': 'bh', 'म': 'm',
+                        'य': 'y', 'र': 'r', 'ल': 'l', 'व': 'v', 'श': 'sh',
+                        'ष': 'sh', 'स': 's', 'ह': 'h', 'ळ': 'l',
+                        'क़': 'q', 'ख़': 'kh', 'ग़': 'gh', 'ज़': 'z', 'ड़': 'd',
+                        'ढ़': 'dh', 'फ़': 'f', 'य़': 'y',
+                        'क्ष': 'ksh', 'त्र': 'tr', 'ज्ञ': 'gy', 'श्र': 'shr'
+                    };
+                    const digits = {
+                        '०': '0', '१': '1', '२': '2', '३': '3', '४': '4',
+                        '५': '5', '६': '6', '७': '7', '८': '8', '९': '9'
+                    };
+
+                    const words = str.trim().split(/\s+/);
+                    const convertedWords = words.map(word => {
+                        let out = '';
+                        const chars = Array.from(word);
+                        for (let i = 0; i < chars.length; i++) {
+                            const ch = chars[i];
+                            const next = chars[i + 1] || '';
+
+                            // Check 2-char conjuncts / nukta
+                            const two = ch + next;
+                            if (consonants[two]) {
+                                out += consonants[two];
+                                i++;
+                                const after = chars[i + 1] || '';
+                                if (after === '्') {
+                                    i++;
+                                } else if (!matras[after] && after !== '' && !['ं', 'ँ', 'ः'].includes(after)) {
+                                    out += 'a';
+                                }
+                                continue;
+                            }
+
+                            if (vowels[ch]) {
+                                out += vowels[ch];
+                            } else if (consonants[ch]) {
+                                out += consonants[ch];
+                                if (next === '्') {
+                                    i++;
+                                } else if (!matras[next] && next !== '' && !['ं', 'ँ', 'ः'].includes(next)) {
+                                    out += 'a';
+                                }
+                            } else if (matras[ch]) {
+                                out += matras[ch];
+                            } else if (ch === 'ं' || ch === 'ँ') {
+                                out += 'n';
+                            } else if (ch === 'ः') {
+                                out += 'h';
+                            } else if (ch === '्' || ch === '़') {
+                                // handled with consonant
+                            } else if (digits[ch]) {
+                                out += digits[ch];
+                            } else if (/[\x20-\x7E]/.test(ch)) {
+                                out += ch;
+                            }
+                        }
+                        return out ? out.charAt(0).toUpperCase() + out.slice(1) : '';
+                    });
+                    return convertedWords.filter(Boolean).join(' ').trim();
+                }
+
                 $(document).on('click', '.create-order', function () {
                     $('.create-order-modal').modal('show');
                     const id = $(this).data('id');
@@ -1004,6 +1085,12 @@
 
                                 // 🧩 Fill top-level and nested data
                                 fillForm(app);
+
+                                // Auto-convert Hindi (Devanagari) recipient name to English for SpeedBox
+                                const nameField = form.querySelector('[name="patientName"]');
+                                if (nameField && /[\u0900-\u097F]/.test(nameField.value || '')) {
+                                    nameField.value = hindiToEnglishName(nameField.value);
+                                }
 
                                 // Concatenate address parts if houseOrStreet is under 3 characters (SpeedBox requires >= 3 chars)
                                 const addressField = form.querySelector('[name="houseOrStreet"]');
