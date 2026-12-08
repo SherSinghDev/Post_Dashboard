@@ -1850,15 +1850,14 @@ router.get('/details/:awb', async (req, res) => {
             const data = await response.json();
             const scans = Array.isArray(data.trackingdata) ? data.trackingdata : [];
             const latestScan = scans.length > 0 ? scans[scans.length - 1] : null;
-            track = (latestScan || data.summary)
-                ? {
-                    ...data,
-                    waybill: awb,
-                    reference: (data.summary && data.summary.orderid) || order.orderId || '',
-                    currentStatus: latestScan ? latestScan.Status : (order.orderStatus || ''),
-                    current_status: latestScan ? latestScan.Status : (order.orderStatus || '')
-                }
-                : null;
+            track = {
+                ...data,
+                trackingdata: scans,
+                waybill: awb,
+                reference: (data.summary && data.summary.orderid) || order.orderId || '',
+                currentStatus: latestScan ? latestScan.Status : (order.orderStatus || ''),
+                current_status: latestScan ? latestScan.Status : (order.orderStatus || '')
+            };
         }
 
         else {

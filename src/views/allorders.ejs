@@ -277,21 +277,23 @@
                                                                                 </td>
                                                                                 <td>
                                                                                     <p>Dead Weight: <%=
-                                                                                            (app?.shipment_detail[0].item_weight)/1000
+                                                                                            app?.provider === 'speedbox'
+                                                                                                ? (app?.shipment_detail?.[0]?.item_weight ?? '')
+                                                                                                : ((app?.shipment_detail?.[0]?.item_weight || 0) / 1000)
                                                                                             %>kg</p>
                                                                                     <p>Vol Weight: </p>
                                                                                     <p>Dimensions: <%=
-                                                                                            app?.shipment_detail[0].item_height
+                                                                                            app?.shipment_detail?.[0]?.item_height ?? ''
                                                                                             %> X <%=
-                                                                                                app?.shipment_detail[0].item_length
+                                                                                                app?.shipment_detail?.[0]?.item_length ?? ''
                                                                                                 %> X <%=
-                                                                                                    app?.shipment_detail[0].item_breadth
+                                                                                                    app?.shipment_detail?.[0]?.item_breadth ?? ''
                                                                                                     %>
                                                                                     </p>
                                                                                 </td>
                                                                                 <td>
                                                                                     <p>Total Units : <%=
-                                                                                            app?.item_list.length %>
+                                                                                            app?.item_list?.length || 0 %>
                                                                                     </p>
                                                                                 </td>
 
@@ -334,7 +336,6 @@
 
                                                                                                 <a href="javascript:void(0);"
                                                                                                     data-way="<%= app?.track?.waybill ? app?.track?.waybill : (app?.track?.[0]?.tracking_number || app?.awb_number) %>"
-                                                                                                    onclick="handleCancelOrder()"
                                                                                                     class=" btn btn-sm btn-danger cancel-order">
                                                                                                     CANCEL
                                                                                                 </a>
@@ -852,10 +853,9 @@
         });
 
 
-        $('.cancel-order').click(function (e) {
-            console.log(e.target);
-            let waybill = $(this).attr('data-way')
-            console.log(waybill);
+        $(document).on('click', '.cancel-order', function (e) {
+            e.preventDefault();
+            let waybill = $(this).attr('data-way');
             Swal.fire({
                 title: "Are you sure?",
                 text: "This action will cancel the order.",
@@ -868,11 +868,16 @@
                         .then(res => res.json())
                         .then(data => {
                             if (data.success) {
-                                Swal.fire("Cancelled!", "Your order has been cancelled successfully.", "success");
-                                window.location.reload()
+                                Swal.fire("Cancelled!", "Your order has been cancelled successfully.", "success")
+                                    .then(() => window.location.reload());
+                            } else {
+                                Swal.fire("Error", data.message || "Failed to cancel order.", "error");
                             }
                         })
-                        .catch(err => console.error(err));
+                        .catch(err => {
+                            console.error(err);
+                            Swal.fire("Error", "Failed to cancel order.", "error");
+                        });
                 }
             });
         })
@@ -888,10 +893,11 @@
                 .then(data => {
                     console.log(data);
                     let app = data.result
-                    if (data.success) {
-                        let history = app.track.order_history
-                            ? app.track.order_history
-                            : (app.track.trackingdata ? app.track.trackingdata : app.track)
+                    if (data.success && app) {
+                        const track = app.track || {};
+                        let history = track.order_history
+                            ? track.order_history
+                            : (track.trackingdata ? track.trackingdata : track)
 
                         let ulHtml = ''
 
@@ -953,20 +959,27 @@
 
 
 
+                        const awbDisplay = track.waybill || track.summary?.waybill || app.awb_number || track[0]?.tracking_number || 'N/A';
+                        const refDisplay = track.reference || track.summary?.orderid || app.orderId || track[0]?.order_reference_id || 'N/A';
+                        const statusDisplay = track.currentStatus || track[0]?.action || app.orderStatus || 'N/A';
+                        const deadWeightKg = app.provider === 'speedbox'
+                            ? (app?.shipment_detail?.[0]?.item_weight ?? '')
+                            : ((app?.shipment_detail?.[0]?.item_weight || 0) / 1000);
+
                         $('#order-details').html(`
                                   <div class="card mb-4 p-2 text-center">
-                                            <h4><b>AWB : ${app.track.waybill ? app.track.waybill : (app.track.summary?.waybill || app.awb_number || app.track[0]?.tracking_number || 'N/A')}</b></h4>
+                                            <h4><b>AWB : ${awbDisplay}</b></h4>
                                         </div>
                                         <div class="row">
                                             <div class="col-md-6 text-center">
                                                 <div class="card p-2">
-                                                    <h4 class="text-primary">${app.track.reference ? app.track.reference : (app.track.summary?.orderid || app.orderId || app.track[0]?.order_reference_id || 'N/A')}</h4>
+                                                    <h4 class="text-primary">${refDisplay}</h4>
                                                     <h6>Order Reference Number</h6>
                                                 </div>
                                             </div>
                                             <div class="col-md-6 text-center">
                                                 <div class="card p-2">
-                                                    <h4 class="text-primary">${app.track.currentStatus ? app.track.currentStatus : (app.track[0]?.action || app.orderStatus || 'N/A')}</h4>
+                                                    <h4 class="text-primary">${statusDisplay}</h4>
                                                     <h6>Current Status</h6>
                                                 </div>
                                             </div>
@@ -980,7 +993,7 @@
                                                                         <h6>Order Number</h6>
                                                                     </div>
                                                                     <div class="col-6">
-                                                                        <h6>${app.track.reference ? app.track.reference : app.track[0].order_reference_id}</h6>
+                                                                        <h6>${refDisplay}</h6>
                                                                     </div>
                                                                 </div>
                                                                 <div class="row">
@@ -988,7 +1001,7 @@
                                                                         <h6>AWB Number</h6>
                                                                     </div>
                                                                     <div class="col-6">
-                                                                        <h6>${app.track.waybill ? app.track.waybill : app.track[0].tracking_number}</h6>
+                                                                        <h6>${awbDisplay}</h6>
                                                                     </div>
                                                                 </div>
                                                                 <div class="row">
@@ -998,7 +1011,7 @@
                                                                     <div class="col-6">
                                                                         <a href="#"
                                                                             class="btn btn-dark p-2 py-1 rounded-4">
-                                                                            ${app.track.currentStatus ? app.track.currentStatus : app.track[0].action}
+                                                                            ${statusDisplay}
                                                                         </a></p>
                                                                     </div>
                                                                 </div>
@@ -1047,7 +1060,7 @@
                                                                         <h6>Dead Weight</h6>
                                                                     </div>
                                                                     <div class="col-6">
-                                                                        <h6>${(app?.shipment_detail[0]?.item_weight) / 1000}kg</h6>
+                                                                        <h6>${deadWeightKg}kg</h6>
                                                                     </div>
                                                                 </div>
                                                                 <div class="row">
