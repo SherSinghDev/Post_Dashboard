@@ -204,24 +204,24 @@ router.get('/patients', async (req, res) => {
       } else if (user.role == "Coordinator") {
         matchQuery = {
           referredBy: user.userId,
-          "otherStatus.doctorStatus": { $in: [null, ""] },
+          "otherStatus.doctorStatus": { $not: /^done$/i },
           "otherStatus.supportStatus": { $in: [null, "", undefined] }
         };
       } else if (user.role == "stock_operator") {
         matchQuery = {
-          "otherStatus.doctorStatus": { $in: [null, ""] },
+          "otherStatus.doctorStatus": { $not: /^done$/i },
           "otherStatus.supportStatus": { $in: [null, "", undefined] },
           
         };
       } else if (user.role == "single_order_manager") {
         matchQuery = {
-          "otherStatus.doctorStatus": { $in: [null, ""] },
+          "otherStatus.doctorStatus": { $not: /^done$/i },
           "otherStatus.supportStatus": { $in: [null, "", undefined] },
           type: { $regex: new RegExp("^singleorder$", "i") }
         };
       } else {
         matchQuery = {
-          "otherStatus.doctorStatus": { $in: [null, ""] },
+          "otherStatus.doctorStatus": { $not: /^done$/i },
           "otherStatus.supportStatus": { $in: [null, "", undefined] },
           type: { $ne: "stockorder" }
         };
