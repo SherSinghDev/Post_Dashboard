@@ -67,7 +67,11 @@ router.post("/create-order-with-speedbox", async (req, res) => {
         const isCOD = String(paymentMode || '').toUpperCase() === 'COD';
         const resolvedExpressType = String(expressType || '').toLowerCase() === 'air' ? 'air' : 'surface';
         const weightNum = Number(weight);
-        const weightInKg = (!isNaN(weightNum) && weightNum > 0) ? String(Number((weightNum / 1000).toFixed(3))) : "0.5";
+        // Treat values < 10 as kg (e.g. 0.25, 0.5, 1) and >= 10 as grams (e.g. 20, 250, 500)
+        const rawKg = (!isNaN(weightNum) && weightNum > 0)
+            ? (weightNum >= 10 ? weightNum / 1000 : weightNum)
+            : 0.5;
+        const weightInKg = String(Math.max(0.01, Number(rawKg.toFixed(3))));
         const invoiceNum = orderId && String(orderId).trim() ? String(orderId).trim() : `BSRF-${Date.now()}`;
         const resolvedPickId = String(pickAddressId || process.env.SPEEDBOX_PICK_ADDRESS_ID || "353");
         const resolvedReturnId = String(returnAddressId || process.env.SPEEDBOX_RETURN_ADDRESS_ID || resolvedPickId);
