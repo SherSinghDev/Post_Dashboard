@@ -51,7 +51,7 @@ router.post("/create-order-with-speedbox", async (req, res) => {
 
         const isCOD = String(paymentMode || '').toUpperCase() === 'COD';
         const invoiceNum = orderId && String(orderId).trim() ? String(orderId).trim() : `BSRF-${Date.now()}`;
-        const resolvedPickId = String(pickAddressId || process.env.SPEEDBOX_PICK_ADDRESS_ID || "160");
+        const resolvedPickId = String(pickAddressId || process.env.SPEEDBOX_PICK_ADDRESS_ID || "353");
         const resolvedReturnId = String(returnAddressId || process.env.SPEEDBOX_RETURN_ADDRESS_ID || resolvedPickId);
 
         const speedboxPayload = {
