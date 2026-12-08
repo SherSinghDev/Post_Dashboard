@@ -46,7 +46,8 @@ router.post("/create-order-with-speedbox", async (req, res) => {
             email,
             landmark,
             pickAddressId,
-            returnAddressId
+            returnAddressId,
+            expressType
         } = req.body;
 
         const pat = id ? await patientForm.findOne({ _id: id }) : null;
@@ -64,6 +65,9 @@ router.post("/create-order-with-speedbox", async (req, res) => {
         }
 
         const isCOD = String(paymentMode || '').toUpperCase() === 'COD';
+        const resolvedExpressType = String(expressType || '').toLowerCase() === 'air' ? 'air' : 'surface';
+        const weightNum = Number(weight);
+        const weightInKg = (!isNaN(weightNum) && weightNum > 0) ? String(Number((weightNum / 1000).toFixed(3))) : "0.5";
         const invoiceNum = orderId && String(orderId).trim() ? String(orderId).trim() : `BSRF-${Date.now()}`;
         const resolvedPickId = String(pickAddressId || process.env.SPEEDBOX_PICK_ADDRESS_ID || "353");
         const resolvedReturnId = String(returnAddressId || process.env.SPEEDBOX_RETURN_ADDRESS_ID || resolvedPickId);
@@ -82,11 +86,11 @@ router.post("/create-order-with-speedbox", async (req, res) => {
             consignee_country: "India",
             invoice_number: invoiceNum,
             payment_mode: isCOD ? "COD" : "PREPAID",
-            express_type: "surface",
+            express_type: resolvedExpressType,
             is_ndd: "0",
             order_amount: String(invoiceValue || "0"),
             cod_amount: isCOD ? String(invoiceValue || "0") : "0",
-            shipment_weight: String(weight || "0.5"),
+            shipment_weight: weightInKg,
             shipment_length: String(length || "10"),
             shipment_width: String(breadth || "10"),
             shipment_height: String(height || "10"),
@@ -184,7 +188,7 @@ router.post("/create-order-with-speedbox", async (req, res) => {
             ],
             shipment_detail: [
                 {
-                    item_weight: Number(weight) || 0.5,
+                    item_weight: Number(weightInKg) || 0.5,
                     item_length: Number(length) || 10,
                     item_breadth: Number(breadth) || 10,
                     item_height: Number(height) || 10

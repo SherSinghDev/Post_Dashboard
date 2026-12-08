@@ -885,6 +885,18 @@
                                                                                     class="form-control" required />
                                                                             </div>
                                                                         </div>
+                                                                        <div class="row mb-3">
+                                                                            <div class="col-lg-6">
+                                                                                <label class="form-label">Express Type
+                                                                                    *</label>
+                                                                                <select name="expressType"
+                                                                                    style="padding-block: 11px;"
+                                                                                    class="form-select" required>
+                                                                                    <option value="surface" selected>Surface</option>
+                                                                                    <option value="air">Air</option>
+                                                                                </select>
+                                                                            </div>
+                                                                        </div>
 
                                                                                 <div class="text-center mt-4">
                                                                                     <button type="submit"
@@ -1367,7 +1379,8 @@
                         length,
                         breadth,
                         height,
-                        channel
+                        channel,
+                        expressType
                     } = form
 
                     let inputs = {
@@ -1388,7 +1401,8 @@
                         length,
                         breadth,
                         height,
-                        channel
+                        channel,
+                        expressType
                     }
 
 
