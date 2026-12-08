@@ -678,7 +678,10 @@
                                                                                 <label class="form-label">Recipient Name
                                                                                     *</label>
                                                                                 <input type="text" name="patientName"
+                                                                                    pattern="[A-Za-z0-9\s.,'-]+"
+                                                                                    title="Please enter Recipient Name in English characters only"
                                                                                     class="form-control" required />
+                                                                                <small class="text-muted">English characters only</small>
                                                                             </div>
                                                                             <div class="col-lg-6">
                                                                                 <label class="form-label">Recipient
@@ -693,7 +696,10 @@
                                                                                 <label class="form-label">Complete
                                                                                     Address *</label>
                                                                                 <input type="text" name="houseOrStreet"
+                                                                                    minlength="3"
+                                                                                    title="Complete Address must be at least 3 characters"
                                                                                     class="form-control" required />
+                                                                                <small class="text-muted">Minimum 3 characters</small>
                                                                             </div>
                                                                             <div class="col-lg-6">
                                                                                 <label class="form-label">City *</label>
@@ -880,67 +886,6 @@
                                                                             </div>
                                                                         </div>
 
-                                                                        <% if(user.role=="Admin" ||
-                                                                            user.type=='stockorder' || user.assignedForm
-                                                                            ) {%>
-                                                                            <div class="row">
-                                                                                <div class="mb-3 col-md-6">
-                                                                                    <label class="form-label">Patient
-                                                                                        Status</label>
-                                                                                    <input type="text"
-                                                                                        name="patientStatus"
-                                                                                        class="form-control">
-                                                                                </div>
-                                                                                <div class="mb-3 col-md-6">
-                                                                                    <label>Doctor Status </label>
-                                                                                    <select name="doctorStatus" class="form-control">
-                                                                                        <option value="">Select Status</option>
-                                                                                        <option value="done">Done</option>
-                                                                                        <option value="pending">Pending</option>
-                                                                                        <option value="reschedule">Reschedule</option>
-                                                                                        <option value="not interested">Not Interested</option>
-                                                                                    </select>
-                                                                                </div>
-                                                                                <div class="mb-3 col-md-6">
-                                                                                    <label>Support Status </label>
-                                                                                    <input type="text"
-                                                                                        name="supportStatus"
-                                                                                        class="form-control">
-                                                                                </div>
-                                                                                <div class="mb-3 col-md-6">
-                                                                                    <label>Office Status </label>
-                                                                                    <input type="text"
-                                                                                        name="officeStatus"
-                                                                                        class="form-control">
-                                                                                </div>
-                                                                                <div class="mb-3 col-md-6">
-                                                                                    <label>Admin Status </label>
-                                                                                    <input type="text"
-                                                                                        name="adminStatus"
-                                                                                        class="form-control">
-                                                                                </div>
-                                                                                <div
-                                                                                    class="mb-3 col-md-6 <%- user.type=='stockorder'?'d-none':'' %>">
-                                                                                    <label>Post Office Status </label>
-                                                                                    <input type="text"
-                                                                                        name="postOfficeStatus"
-                                                                                        class="form-control">
-                                                                                </div>
-                                                                                <div class="mb-3 col-md-6">
-                                                                                    <label>Tracking Id Status </label>
-                                                                                    <input type="text"
-                                                                                        name="trackingIdStatus"
-                                                                                        class="form-control">
-                                                                                </div>
-                                                                                <div class="mb-3 col-md-6">
-                                                                                    <label>Delivery Status </label>
-                                                                                    <input type="text"
-                                                                                        name="deliveryStatus"
-                                                                                        class="form-control">
-                                                                                </div>
-                                                                            </div>
-                                                                            <%}%>
-
                                                                                 <div class="text-center mt-4">
                                                                                     <button type="submit"
                                                                                         class="btn btn-success px-5 py-2">Submit</button>
@@ -1047,6 +992,19 @@
 
                                 // 🧩 Fill top-level and nested data
                                 fillForm(app);
+
+                                // Concatenate address parts if houseOrStreet is under 3 characters (SpeedBox requires >= 3 chars)
+                                const addressField = form.querySelector('[name="houseOrStreet"]');
+                                if (addressField && String(addressField.value || '').trim().length < 3) {
+                                    const addressParts = [
+                                        app.houseOrStreet,
+                                        app.locality,
+                                        app.landmark,
+                                        app.cityOrDistrict,
+                                        app.state
+                                    ].map(v => String(v || '').trim()).filter(Boolean);
+                                    addressField.value = [...new Set(addressParts)].join(', ');
+                                }
                             }
                         })
                         .catch(err => console.error(err));

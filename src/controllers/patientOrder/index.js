@@ -49,6 +49,20 @@ router.post("/create-order-with-speedbox", async (req, res) => {
             returnAddressId
         } = req.body;
 
+        const pat = id ? await patientForm.findOne({ _id: id }) : null;
+        let resolvedAddress1 = String(houseOrStreet || '').trim();
+        if (resolvedAddress1.length < 3) {
+            const extraParts = [
+                resolvedAddress1,
+                pat && pat.locality,
+                pat && pat.landmark,
+                landmark,
+                cityOrDistrict,
+                state
+            ].map(v => String(v || '').trim()).filter(Boolean);
+            resolvedAddress1 = [...new Set(extraParts)].join(', ');
+        }
+
         const isCOD = String(paymentMode || '').toUpperCase() === 'COD';
         const invoiceNum = orderId && String(orderId).trim() ? String(orderId).trim() : `BSRF-${Date.now()}`;
         const resolvedPickId = String(pickAddressId || process.env.SPEEDBOX_PICK_ADDRESS_ID || "353");
@@ -59,8 +73,8 @@ router.post("/create-order-with-speedbox", async (req, res) => {
             consignee_mobile: mobileNumber,
             consignee_phone: mobileNumber,
             consignee_emailid: email || "bsrfngo@gmail.com",
-            consignee_address1: houseOrStreet,
-            consignee_address2: landmark || cityOrDistrict || "",
+            consignee_address1: resolvedAddress1,
+            consignee_address2: landmark || (pat && pat.locality) || cityOrDistrict || "",
             address_type: "Home",
             consignee_pincode: String(pinCode || ''),
             consignee_city: cityOrDistrict,
@@ -116,14 +130,15 @@ router.post("/create-order-with-speedbox", async (req, res) => {
         }
 
         if (!sbResponse.ok || !sbData.status || sbData.error) {
+            const rawError = sbData.response || sbData.message || "SpeedBox order creation failed.";
+            const cleanError = String(rawError).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
             return res.status(400).json({
                 success: false,
-                error: sbData.response || sbData.message || "SpeedBox order creation failed.",
+                error: cleanError || "SpeedBox order creation failed.",
                 data: sbData
             });
         }
 
-        const pat = await patientForm.findOne({ _id: id });
         const waybill = sbData.waybill ? String(sbData.waybill) : "";
         const sbOrderId = sbData.speedbox_orderid ? String(sbData.speedbox_orderid) : invoiceNum;
         const initialStatus = sbData.order_status || "Manifested";
@@ -148,7 +163,7 @@ router.post("/create-order-with-speedbox", async (req, res) => {
             delivery_details: {
                 to_name: patientName,
                 to_phone_number: mobileNumber,
-                to_address: houseOrStreet,
+                to_address: resolvedAddress1,
                 to_country: "India",
                 to_email: email || "bsrfngo@gmail.com",
                 to_pincode: String(pinCode || ''),
@@ -312,7 +327,7 @@ router.post("/create-order", async (req, res) => {
                 delivery_details: {
                     to_name: patientName,
                     to_phone_number: mobileNumber,
-                    to_address: houseOrStreet,
+                    to_address: resolvedAddress1,
                     to_country: "IN",
                     to_email: "patient@bsrf.com",
                     to_pincode: pinCode,
@@ -588,7 +603,7 @@ router.post("/create-order-with-smartship", async (req, res) => {
             delivery_details: {
                 to_name: patientName,
                 to_phone_number: mobileNumber,
-                to_address: houseOrStreet,
+                to_address: resolvedAddress1,
                 to_country: "IN",
                 to_email: "patient@bsrf.com",
                 to_pincode: pinCode,
