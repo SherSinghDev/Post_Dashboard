@@ -240,6 +240,11 @@ sudo certbot --nginx -d bsrfindia.com -d www.bsrfindia.com
 ## 12. Future Deployments / Updates Workflow
 Whenever you push changes to GitHub, run these commands to update your live server:
 ```bash
+
+
+root : ssh root@203.57.85.105
+password : lTbWxjghWvFE3MRl
+
 cd /var/www/Post_Dashboard
 git pull origin main
 npm install --production
@@ -285,3 +290,22 @@ Level 2 Parent: ₹5 per stock unit (N * 5)
 Level 3 Parent: ₹3 per stock unit (N * 3)
 Level 4 Parent: ₹2 per stock unit (N * 2)
 Level 5 Parent: ₹1 per stock unit (N * 1)
+
+
+
+
+## 12. Future Deployments / Updates Workflow
+Whenever you push changes to GitHub, run these commands to update your live server:
+```bash
+
+
+root : ssh root@203.57.85.105
+password : lTbWxjghWvFE3MRl
+
+cd /var/www/Post_Dashboard
+git pull origin main
+npm install --production
+pm2 reload post-dashboard
+```
+
+---
