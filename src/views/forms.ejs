@@ -1053,13 +1053,15 @@
                 }
 
                 $(document).on('click', '.create-order', function () {
+                    const formEl = document.getElementById('create-order-form');
+                    if (formEl) formEl.reset();
                     $('.create-order-modal').modal('show');
-                    const id = $(this).data('id');
+                    const id = $(this).attr('data-id') || $(this).data('id');
                     const url = '/patientorder/create-order-with-speedbox';
 
 
-                    $('#create-order-form').attr('data-id', id)
-                    $('#create-order-form').attr('data-url', url)
+                    $('#create-order-form').attr('data-id', id).data('id', id)
+                    $('#create-order-form').attr('data-url', url).data('url', url)
                     $('.approve-modal').modal('hide');
                     fetch(`/patientform/details/${id}`)
                         .then(res => res.json())
@@ -1113,10 +1115,10 @@
 
                 $(document).on('click', '.approve-btn', function () {
                     $('.approve-modal').modal('show');
-                    const id = $(this).data('id');
-                    $('#approve-form').attr('data-id', id)
-                    $('.create-order').attr('data-id', id)
-                    $('#create-order-form').attr('data-id', id)
+                    const id = $(this).attr('data-id') || $(this).data('id');
+                    $('#approve-form').attr('data-id', id).data('id', id)
+                    $('.create-order').attr('data-id', id).data('id', id)
+                    $('#create-order-form').attr('data-id', id).data('id', id)
 
                     fetch(`/patientform/details/${id}`)
                         .then(res => res.json())
@@ -1352,7 +1354,7 @@
                 // approve
                 $(document).on('submit', '#approve-form', function (e) {
                     e.preventDefault()
-                    const id = $(this).data('id');
+                    const id = $(this).attr('data-id') || $(this).data('id');
                     console.log(id);
                     let form = this
                     let {
@@ -1444,8 +1446,8 @@
 
                 $(document).on('submit', '#create-order-form', function (e) {
                     e.preventDefault()
-                    const id = $(this).data('id');
-                    const url = $(this).data('url');
+                    const id = $(this).attr('data-id') || $(this).data('id');
+                    const url = $(this).attr('data-url') || $(this).data('url');
                     console.log(id);
                     let form = this
                     let {
