@@ -960,6 +960,7 @@ router.get('/allorders', async (req, res) => {
 
         let proshipOrders = orders.filter(o => o.provider === "proship");
         let smartshipOrders = orders.filter(o => o.provider === "smartship");
+        let speedboxOrders = orders.filter(o => o.provider === "speedbox");
 
         // ==============================
         // 🚚 PROSHIP TRACKING
@@ -1028,15 +1029,47 @@ router.get('/allorders', async (req, res) => {
 
 
         // ==============================
+        // 🚀 SPEEDBOX TRACKING
+        // ==============================
+        let speedboxTrackingMap = {};
+        if (speedboxOrders.length && SPEEDBOX_API_KEY) {
+            await Promise.all(
+                speedboxOrders.map(async (so) => {
+                    if (!so.awb_number) return;
+                    try {
+                        const sbRes = await fetch(`${SPEEDBOX_BASE_URL}/ShipmentTracking`, {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json",
+                                "signature": SPEEDBOX_API_KEY
+                            },
+                            body: JSON.stringify({ waybill: so.awb_number })
+                        });
+                        const sbData = await sbRes.json();
+                        const scans = Array.isArray(sbData.trackingdata) ? sbData.trackingdata : [];
+                        const latestScan = scans.length > 0 ? scans[scans.length - 1] : null;
+                        if (latestScan || sbData.summary) {
+                            speedboxTrackingMap[so.awb_number] = {
+                                ...sbData,
+                                waybill: so.awb_number,
+                                reference: (sbData.summary && sbData.summary.orderid) || so.orderId || '',
+                                currentStatus: latestScan ? latestScan.Status : (so.orderStatus || ''),
+                                current_status: latestScan ? latestScan.Status : (so.orderStatus || '')
+                            };
+                        }
+                    } catch (sbErr) {
+                        console.error("SpeedBox bulk track error:", sbErr.message);
+                    }
+                })
+            );
+        }
+
+        // ==============================
         // 🔗 MERGE TRACKING DATA
         // ==============================
 
         let result = orders.map((o) => {
             let track = null;
-
-            // if (o.provider === "proship") {
-            //     track = proshipTracking.find(t => t.waybill == o.awb_number);
-            // }
 
             if (o.provider === "smartship") {
                 track = smartshipTracking?.find(t => {
@@ -1044,6 +1077,9 @@ router.get('/allorders', async (req, res) => {
                     return t[0].tracking_number == o.awb_number
                 });
                 console.log("smartshipt", track);
+            }
+            else if (o.provider === "speedbox") {
+                track = speedboxTrackingMap[o.awb_number] || null;
             }
             else {
                 track = proshipTracking.find(t => t.waybill == o.awb_number);
@@ -1065,7 +1101,7 @@ router.get('/allorders', async (req, res) => {
                 if (!order.track) return;
 
                 let status =
-                    order.provider === "proship"
+                    (order.provider === "proship" || order.provider === "speedbox")
                         ? order.track.currentStatus
                         : order.track.current_status;
 
@@ -1791,11 +1827,13 @@ router.get('/details/:awb', async (req, res) => {
             const data = await response.json();
             const scans = Array.isArray(data.trackingdata) ? data.trackingdata : [];
             const latestScan = scans.length > 0 ? scans[scans.length - 1] : null;
-            track = latestScan
+            track = (latestScan || data.summary)
                 ? {
                     ...data,
-                    currentStatus: latestScan.Status || order.orderStatus || '',
-                    current_status: latestScan.Status || order.orderStatus || ''
+                    waybill: awb,
+                    reference: (data.summary && data.summary.orderid) || order.orderId || '',
+                    currentStatus: latestScan ? latestScan.Status : (order.orderStatus || ''),
+                    current_status: latestScan ? latestScan.Status : (order.orderStatus || '')
                 }
                 : null;
         }
@@ -1813,7 +1851,7 @@ router.get('/details/:awb', async (req, res) => {
 
         if (track) {
             let status =
-                order.provider === "proship"
+                (order.provider === "proship" || order.provider === "speedbox")
                     ? track.currentStatus
                     : track.current_status;
 

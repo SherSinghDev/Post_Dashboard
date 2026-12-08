@@ -889,11 +889,30 @@
                     console.log(data);
                     let app = data.result
                     if (data.success) {
-                        let history = app.track.order_history ? app.track.order_history : app.track
+                        let history = app.track.order_history
+                            ? app.track.order_history
+                            : (app.track.trackingdata ? app.track.trackingdata : app.track)
 
                         let ulHtml = ''
 
-                        if (app.provider == 'smartship') {
+                        if (app.provider == 'speedbox') {
+                            (Array.isArray(history) ? history : []).forEach((h) => {
+                                let ul = `<ul class="history">
+                                                                <li>
+                                                                    <div class="history-dot"></div>
+                                                                    <a class="history-deatils"
+                                                                        href="javscript:void(0);">
+                                                                        <h4 class="font-w600">${h.Status || 'Update'}</h4>
+                                                                        <h6 class="font-w600">${h.Remark || ''}</h6>
+                                                                        <h6 class="font-w600">${h.Location || 'NA'}</h6>
+                                                                        <span class="text-primary">${h.DateandTime || ''}</span>
+                                                                    </a>
+                                                                </li>
+                                                            </ul>`
+                                ulHtml += ul
+                            })
+                        }
+                        else if (app.provider == 'smartship') {
                             history?.forEach((h) => {
                                 let ul = `<ul class="history">
                                                                 <li>
@@ -936,18 +955,18 @@
 
                         $('#order-details').html(`
                                   <div class="card mb-4 p-2 text-center">
-                                            <h4><b>AWB : ${app.track.waybill ? app.track.waybill : app.track[0].tracking_number}</b></h4>
+                                            <h4><b>AWB : ${app.track.waybill ? app.track.waybill : (app.track.summary?.waybill || app.awb_number || app.track[0]?.tracking_number || 'N/A')}</b></h4>
                                         </div>
                                         <div class="row">
                                             <div class="col-md-6 text-center">
                                                 <div class="card p-2">
-                                                    <h4 class="text-primary">${app.track.reference ? app.track.reference : app.track[0].order_reference_id}</h4>
+                                                    <h4 class="text-primary">${app.track.reference ? app.track.reference : (app.track.summary?.orderid || app.orderId || app.track[0]?.order_reference_id || 'N/A')}</h4>
                                                     <h6>Order Reference Number</h6>
                                                 </div>
                                             </div>
                                             <div class="col-md-6 text-center">
                                                 <div class="card p-2">
-                                                    <h4 class="text-primary">${app.track.currentStatus ? app.track.currentStatus : app.track[0].action}</h4>
+                                                    <h4 class="text-primary">${app.track.currentStatus ? app.track.currentStatus : (app.track[0]?.action || app.orderStatus || 'N/A')}</h4>
                                                     <h6>Current Status</h6>
                                                 </div>
                                             </div>
