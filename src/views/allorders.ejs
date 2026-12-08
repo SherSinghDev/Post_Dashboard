@@ -248,7 +248,7 @@
                                                                                             <%= app?.track?.courierPartner
                                                                                                 ?
                                                                                                 app?.track?.courierPartner
-                                                                                                :app?.track?.[0].billing_name
+                                                                                                : (app?.track?.[0]?.billing_name || app?.courier_id?.name || '')
                                                                                                 %>
                                                                                         </b></p>
                                                                                 </td>
@@ -310,7 +310,7 @@
                                                                                                 ?
                                                                                                 app?.track?.currentStatus
                                                                                                 :
-                                                                                                app?.track?.[0]?.action
+                                                                                                (app?.track?.[0]?.action || app?.orderStatus || '')
                                                                                                 %>
                                                                                         </a></p>
                                                                                 </td>
@@ -326,14 +326,14 @@
                                                                                             </a>
                                                                                             <% } %>
                                                                                                 <a href="javascript:void(0);"
-                                                                                                    data-way="<%= app?.track?.waybill ? app?.track?.waybill : app?.track?.[0]?.tracking_number %>"
+                                                                                                    data-way="<%= app?.track?.waybill ? app?.track?.waybill : (app?.track?.[0]?.tracking_number || app?.awb_number) %>"
                                                                                                     class=" btn btn-sm btn-info details-btn">
                                                                                                     TRACK
                                                                                                 </a>
 
 
                                                                                                 <a href="javascript:void(0);"
-                                                                                                    data-way="<%= app?.track?.waybill ? app?.track?.waybill : app?.track?.[0]?.tracking_number %>"
+                                                                                                    data-way="<%= app?.track?.waybill ? app?.track?.waybill : (app?.track?.[0]?.tracking_number || app?.awb_number) %>"
                                                                                                     onclick="handleCancelOrder()"
                                                                                                     class=" btn btn-sm btn-danger cancel-order">
                                                                                                     CANCEL
@@ -1031,7 +1031,7 @@
                                                                         <h6>Shipping Zone</h6>
                                                                     </div>
                                                                     <div class="col-6">
-                                                                        <h6>${app.track.courierPartner ? app.track.courierPartner : app.track[0].billing_name}</h6>
+                                                                        <h6>${app?.track?.courierPartner || app?.track?.[0]?.billing_name || app?.courier_id?.name || ''}</h6>
                                                                     </div>
                                                                 </div>
                                                                 <div class="row">
