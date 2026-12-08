@@ -338,14 +338,14 @@ router.get('/varifiedpatients', async (req, res) => {
       } else if (user.role == "Coordinator") {
         matchQuery = {
           referredBy: user.userId,
-          "otherStatus.doctorStatus": { $nin: [null, ""] },
+          "otherStatus.doctorStatus": { $regex: /^done$/i },
           "otherStatus.patientStatus": { $nin: [null, ""] },
           "otherStatus.trackingIdStatus": { $in: [null, ""] },
           "otherStatus.deliveryStatus": { $nin: ["delivered", "Delivered", "DELIVERED"] }
         };
       } else if (user.role == "stock_operator") {
         matchQuery = {
-          "otherStatus.doctorStatus": { $nin: [null, ""] },
+          "otherStatus.doctorStatus": { $regex: /^done$/i },
           "otherStatus.patientStatus": { $nin: [null, ""] },
           "otherStatus.trackingIdStatus": { $in: [null, ""] },
           "otherStatus.deliveryStatus": { $nin: ["delivered", "Delivered", "DELIVERED"] },
@@ -353,7 +353,7 @@ router.get('/varifiedpatients', async (req, res) => {
         };
       } else if (user.role == "single_order_manager") {
         matchQuery = {
-          "otherStatus.doctorStatus": { $nin: [null, ""] },
+          "otherStatus.doctorStatus": { $regex: /^done$/i },
           "otherStatus.patientStatus": { $nin: [null, ""] },
           "otherStatus.trackingIdStatus": { $in: [null, ""] },
           "otherStatus.deliveryStatus": { $nin: ["delivered", "Delivered", "DELIVERED"] },
@@ -361,7 +361,7 @@ router.get('/varifiedpatients', async (req, res) => {
         };
       } else {
         matchQuery = {
-          "otherStatus.doctorStatus": { $nin: [null, ""] },
+          "otherStatus.doctorStatus": { $regex: /^done$/i },
           "otherStatus.patientStatus": { $nin: [null, ""] },
           "otherStatus.trackingIdStatus": { $in: [null, ""] },
           "otherStatus.deliveryStatus": { $nin: ["delivered", "Delivered", "DELIVERED"] },
