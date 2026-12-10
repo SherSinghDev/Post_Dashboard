@@ -57,6 +57,9 @@ router.get('/', async (req, res) => {
         if (user.role === 'rojgaar_admin') {
             return res.redirect('/applications/rojgaar/applied');
         }
+        if (user.role === 'dropshipping_admin') {
+            return res.redirect('/dropshipping/dashboard');
+        }
 
         if (user.role == 'Coordinator') {
             verified = (await Users.find({ referredBy: user.userId })).length

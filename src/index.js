@@ -15,6 +15,7 @@ let stockRouter = require('./controllers/stock/index')
 let teleconsultRouter = require('./controllers/teleconsultBooking/index')
 let storeRouter = require('./controllers/store/index')
 let educationRouter = require('./controllers/education/index')
+let dropshippingRouter = require('./controllers/dropshipping/index')
 let session = require("express-session")
 let cors = require('cors')
 const patientOrder = require('./modals/patientOrder')
@@ -23,6 +24,7 @@ const patientForm = require('./modals/patientForm')
 
 // mongodb
 mongoConnect()
+dropshippingRouter.ensureDropshippingUsers()
 
 
 // middlewares
@@ -64,6 +66,7 @@ app.use('/stock', stockRouter)
 app.use('/teleconsult', teleconsultRouter)
 app.use('/store', storeRouter)
 app.use('/education', educationRouter)
+app.use('/dropshipping', dropshippingRouter)
 app.get('/id', (req, res) => {
   res.render('idcard')
 })

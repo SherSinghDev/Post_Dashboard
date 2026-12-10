@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<%- include('../globals/head') %>
+
+    <body>
+        <div id="main-wrapper">
+            <%- include('../globals/navHeader') %>
+                <%- include('../globals/header') %>
+                    <%- include('../globals/sidebar') %>
+
+                        <div class="content-body">
+                            <div class="container-fluid">
+                                <!-- Header Bar -->
+                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+                                    <div>
+                                        <h3 class="mb-1 fw-bold">Dropshipping Business Leads</h3>
+                                        <p class="text-muted mb-0">
+                                            <% if (user.role==='Admin' ) { %>
+                                                Viewing all submissions (Round-Robin distributed across 4 Dropshipping
+                                                Admins)
+                                                <% } else { %>
+                                                    Assigned to <strong>
+                                                        <%= user.name %> (<%= user.userId %>)
+                                                    </strong>
+                                                    <% } %>
+                                        </p>
+                                    </div>
+                                    <div class="d-flex gap-2 flex-wrap">
+                                        <a href="/dropshipping" target="_blank" class="btn btn-outline-primary btn-sm">
+                                            <i class="fas fa-external-link-alt me-1"></i> Open Form
+                                        </a>
+                                        <button type="button" id="copy-form-link-btn" class="btn btn-primary btn-sm">
+                                            <i class="fas fa-copy me-1"></i> Copy Form Link
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Summary Stat Cards -->
+                                <div class="row g-4 mb-4">
+                                    <div class="col-6 col-xl-3">
+                                        <div class="card h-100 mb-0 border-0 shadow-sm"
+                                            style="border-left: 4px solid #6366f1 !important;">
+                                            <div class="card-body d-flex align-items-center justify-content-between"
+                                                style="padding: 24px 24px 28px 24px !important; min-height: 112px;">
+                                                <div>
+                                                    <span class="text-muted text-uppercase fw-semibold d-block mb-2"
+                                                        style="font-size: 11px; letter-spacing: 0.6px;">Total
+                                                        Leads</span>
+                                                    <h2 class="mb-0 fw-bold text-white" style="line-height: 1.2;">
+                                                        <%= stats.total %>
+                                                    </h2>
+                                                </div>
+                                                <div class="d-flex align-items-center justify-content-center rounded-3"
+                                                    style="width: 48px; height: 48px; background: rgba(99, 102, 241, 0.16); color: #818cf8; font-size: 20px;">
+                                                    <i class="fas fa-users"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-6 col-xl-3">
+                                        <div class="card h-100 mb-0 border-0 shadow-sm"
+                                            style="border-left: 4px solid #f59e0b !important;">
+                                            <div class="card-body d-flex align-items-center justify-content-between"
+                                                style="padding: 24px 24px 28px 24px !important; min-height: 112px;">
+                                                <div>
+                                                    <span class="text-muted text-uppercase fw-semibold d-block mb-2"
+                                                        style="font-size: 11px; letter-spacing: 0.6px;">Pending</span>
+                                                    <h2 class="mb-0 fw-bold text-warning" style="line-height: 1.2;">
+                                                        <%= stats.pending %>
+                                                    </h2>
+                                                </div>
+                                                <div class="d-flex align-items-center justify-content-center rounded-3"
+                                                    style="width: 48px; height: 48px; background: rgba(245, 158, 11, 0.16); color: #fbbf24; font-size: 20px;">
+                                                    <i class="fas fa-hourglass-half"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-6 col-xl-3">
+                                        <div class="card h-100 mb-0 border-0 shadow-sm"
+                                            style="border-left: 4px solid #06b6d4 !important;">
+                                            <div class="card-body d-flex align-items-center justify-content-between"
+                                                style="padding: 24px 24px 28px 24px !important; min-height: 112px;">
+                                                <div>
+                                                    <span class="text-muted text-uppercase fw-semibold d-block mb-2"
+                                                        style="font-size: 11px; letter-spacing: 0.6px;">Contacted</span>
+                                                    <h2 class="mb-0 fw-bold text-info" style="line-height: 1.2;">
+                                                        <%= stats.contacted %>
+                                                    </h2>
+                                                </div>
+                                                <div class="d-flex align-items-center justify-content-center rounded-3"
+                                                    style="width: 48px; height: 48px; background: rgba(6, 182, 212, 0.16); color: #22d3ee; font-size: 20px;">
+                                                    <i class="fas fa-phone-volume"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-6 col-xl-3">
+                                        <div class="card h-100 mb-0 border-0 shadow-sm"
+                                            style="border-left: 4px solid #10b981 !important;">
+                                            <div class="card-body d-flex align-items-center justify-content-between"
+                                                style="padding: 24px 24px 28px 24px !important; min-height: 112px;">
+                                                <div>
+                                                    <span class="text-muted text-uppercase fw-semibold d-block mb-2"
+                                                        style="font-size: 11px; letter-spacing: 0.6px;">Approved</span>
+                                                    <h2 class="mb-0 fw-bold text-success" style="line-height: 1.2;">
+                                                        <%= stats.approved %>
+                                                    </h2>
+                                                </div>
+                                                <div class="d-flex align-items-center justify-content-center rounded-3"
+                                                    style="width: 48px; height: 48px; background: rgba(16, 185, 129, 0.16); color: #34d399; font-size: 20px;">
+                                                    <i class="fas fa-check-circle"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <% if (user.role==='Admin' ) { %>
+                                    <!-- Round-Robin Distribution Overview for Admin -->
+                                    <div class="card mb-4">
+                                        <div
+                                            class="card-body py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                            <span class="fw-semibold"><i
+                                                    class="fas fa-sync-alt me-2 text-primary"></i>Round-Robin
+                                                Distribution:</span>
+                                            <div class="d-flex gap-2 flex-wrap">
+                                                <% stats.perUser.forEach(item=> { %>
+                                                    <a href="/dropshipping/dashboard?user=<%= item.index %>&status=<%= selectedStatusFilter %>"
+                                                        class="badge <%= String(selectedUserFilter) === String(item.index) ? 'bg-primary' : 'bg-secondary' %> px-3 py-2 text-decoration-none">
+                                                        DS-<%= item.index %>: <%= item.count %> leads
+                                                    </a>
+                                                    <% }) %>
+                                                        <% if (selectedUserFilter !=='all' ) { %>
+                                                            <a href="/dropshipping/dashboard?user=all&status=<%= selectedStatusFilter %>"
+                                                                class="badge bg-dark px-3 py-2 text-decoration-none">Show
+                                                                All</a>
+                                                            <% } %>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <% } %>
+
+                                        <!-- Search & Filters -->
+                                        <div class="card mb-4">
+                                            <div class="card-body py-3">
+                                                <div
+                                                    class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                                                    <input type="text" id="search-input" class="form-control"
+                                                        style="max-width: 320px;"
+                                                        placeholder="Search name, mobile, email, state, pincode...">
+
+                                                    <div class="d-flex gap-2 flex-wrap">
+                                                        <% ['all', 'Pending' , 'Contacted' , 'Approved' , 'Rejected'
+                                                            ].forEach(st=> { %>
+                                                            <a href="/dropshipping/dashboard?user=<%= selectedUserFilter %>&status=<%= st %>"
+                                                                class="btn btn-sm <%= selectedStatusFilter === st ? 'btn-primary' : 'btn-outline-secondary' %>">
+                                                                <%= st==='all' ? 'All' : st %>
+                                                            </a>
+                                                            <% }) %>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Data Table -->
+                                        <div class="card">
+                                            <div class="card-body">
+                                                <div class="table-responsive">
+                                                    <table class="table table-hover align-middle" id="ds-table">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>#</th>
+                                                                <th>Date</th>
+                                                                <th>Full Name</th>
+                                                                <th>WhatsApp / Emergency</th>
+                                                                <th>Gmail ID</th>
+                                                                <th>Location</th>
+                                                                <th>Pin Code</th>
+                                                                <% if (user.role==='Admin' ) { %>
+                                                                    <th>Assigned To</th>
+                                                                    <% } %>
+                                                                        <th>Status</th>
+                                                                        <th>Actions</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            <% if (applications && applications.length> 0) { %>
+                                                                <% applications.forEach((app, idx)=> { %>
+                                                                    <tr class="ds-row" id="ds-row-<%= app._id %>">
+                                                                        <td>
+                                                                            <%= idx + 1 %>
+                                                                        </td>
+                                                                        <td>
+                                                                            <small>
+                                                                                <%= new
+                                                                                    Date(app.createdAt).toLocaleDateString('en-IN')
+                                                                                    %>
+                                                                            </small><br>
+                                                                            <small class="text-muted">
+                                                                                <%= new
+                                                                                    Date(app.createdAt).toLocaleTimeString('en-IN',
+                                                                                    { hour: '2-digit' ,
+                                                                                    minute: '2-digit' }) %>
+                                                                            </small>
+                                                                        </td>
+                                                                        <td class="fw-semibold">
+                                                                            <%= app.fullName %>
+                                                                        </td>
+                                                                        <td>
+                                                                            <div><i
+                                                                                    class="fab fa-whatsapp text-success me-1"></i>
+                                                                                <%= app.whatsappNumber %>
+                                                                            </div>
+                                                                            <small class="text-muted"><i
+                                                                                    class="fas fa-phone-alt me-1"></i>
+                                                                                <%= app.emergencyContact %>
+                                                                            </small>
+                                                                        </td>
+                                                                        <td>
+                                                                            <%= app.gmailId %>
+                                                                        </td>
+                                                                        <td>
+                                                                            <div>
+                                                                                <%= app.cityOrVillage %>, <%=
+                                                                                        app.district %>
+                                                                            </div>
+                                                                            <small class="text-muted">
+                                                                                <%= app.state %>
+                                                                            </small>
+                                                                        </td>
+                                                                        <td><span class="badge bg-light text-dark">
+                                                                                <%= app.pinCode %>
+                                                                            </span></td>
+                                                                        <% if (user.role==='Admin' ) { %>
+                                                                            <td>
+                                                                                <span
+                                                                                    class="badge bg-info text-dark">DS-
+                                                                                    <%= app.assignedUserIndex %>
+                                                                                </span>
+                                                                            </td>
+                                                                            <% } %>
+                                                                                <td>
+                                                                                    <select
+                                                                                        class="form-select form-select-sm status-select"
+                                                                                        data-id="<%= app._id %>"
+                                                                                        style="min-width: 125px;">
+                                                                                        <% ['Pending', 'Contacted'
+                                                                                            , 'Approved' , 'Rejected'
+                                                                                            ].forEach(st=> { %>
+                                                                                            <option value="<%= st %>"
+                                                                                                <%=app.status===st
+                                                                                                ? 'selected' : '' %>><%=
+                                                                                                    st %>
+                                                                                            </option>
+                                                                                            <% }) %>
+                                                                                    </select>
+                                                                                </td>
+                                                                                <td>
+                                                                                    <div class="d-flex gap-1">
+                                                                                        <a href="https://wa.me/91<%= app.whatsappNumber %>"
+                                                                                            target="_blank"
+                                                                                            class="btn btn-sm btn-success"
+                                                                                            title="Chat on WhatsApp">
+                                                                                            <i
+                                                                                                class="fab fa-whatsapp"></i>
+                                                                                        </a>
+                                                                                        <button type="button"
+                                                                                            class="btn btn-sm btn-outline-info notes-btn"
+                                                                                            data-id="<%= app._id %>"
+                                                                                            data-notes="<%= app.notes || '' %>"
+                                                                                            title="Edit Notes">
+                                                                                            <i
+                                                                                                class="fas fa-sticky-note"></i>
+                                                                                        </button>
+                                                                                        <% if (user.role==='Admin' ) {
+                                                                                            %>
+                                                                                            <button type="button"
+                                                                                                class="btn btn-sm btn-outline-danger delete-ds-btn"
+                                                                                                data-id="<%= app._id %>"
+                                                                                                title="Delete">
+                                                                                                <i
+                                                                                                    class="fas fa-trash"></i>
+                                                                                            </button>
+                                                                                            <% } %>
+                                                                                    </div>
+                                                                                </td>
+                                                                    </tr>
+                                                                    <% }) %>
+                                                                        <% } else { %>
+                                                                            <tr>
+                                                                                <td colspan="<%= user.role === 'Admin' ? 10 : 9 %>"
+                                                                                    class="text-center text-muted py-4">
+                                                                                    No dropshipping applications found.
+                                                                                </td>
+                                                                            </tr>
+                                                                            <% } %>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                            </div>
+                        </div>
+        </div>
+
+        <script src="/vendor/global/global.min.js"></script>
+        <script src="/js/custom.js"></script>
+        <script src="/js/deznav-init.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert2/11.23.0/sweetalert2.min.js"></script>
+        <script>
+            // Copy public form URL
+            document.getElementById('copy-form-link-btn')?.addEventListener('click', function () {
+                const url = `${window.location.origin}/dropshipping`;
+                navigator.clipboard.writeText(url).then(() => {
+                    Swal.fire({ icon: 'success', title: 'Copied!', text: url, timer: 1800, showConfirmButton: false });
+                });
+            });
+
+            // Client-side search
+            document.getElementById('search-input')?.addEventListener('input', function () {
+                const q = this.value.toLowerCase().trim();
+                document.querySelectorAll('#ds-table tbody tr.ds-row').forEach(row => {
+                    row.style.display = row.innerText.toLowerCase().includes(q) ? '' : 'none';
+                });
+            });
+
+            // Update status
+            document.querySelectorAll('.status-select').forEach(sel => {
+                sel.addEventListener('change', async function () {
+                    const id = this.getAttribute('data-id');
+                    const status = this.value;
+                    try {
+                        const res = await fetch(`/dropshipping/status/${id}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ status })
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                            Swal.fire({ icon: 'success', title: 'Status Updated', timer: 1200, showConfirmButton: false });
+                        } else {
+                            Swal.fire({ icon: 'error', title: 'Error', text: data.message || 'Update failed' });
+                        }
+                    } catch (err) {
+                        Swal.fire({ icon: 'error', title: 'Error', text: 'Network error' });
+                    }
+                });
+            });
+
+            // Edit notes
+            document.querySelectorAll('.notes-btn').forEach(btn => {
+                btn.addEventListener('click', async function () {
+                    const id = this.getAttribute('data-id');
+                    const currentNotes = this.getAttribute('data-notes') || '';
+                    const result = await Swal.fire({
+                        title: 'Lead Notes',
+                        input: 'textarea',
+                        inputValue: currentNotes,
+                        inputPlaceholder: 'Enter follow-up notes...',
+                        showCancelButton: true,
+                        confirmButtonText: 'Save Notes'
+                    });
+                    if (result.isConfirmed) {
+                        const res = await fetch(`/dropshipping/status/${id}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ notes: result.value || '' })
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                            this.setAttribute('data-notes', result.value || '');
+                            Swal.fire({ icon: 'success', title: 'Notes Saved', timer: 1200, showConfirmButton: false });
+                        }
+                    }
+                });
+            });
+
+            // Delete (Admin only)
+            document.querySelectorAll('.delete-ds-btn').forEach(btn => {
+                btn.addEventListener('click', async function () {
+                    const id = this.getAttribute('data-id');
+                    const confirm = await Swal.fire({
+                        title: 'Delete Lead?',
+                        text: 'This action cannot be undone.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: 'Yes, Delete'
+                    });
+                    if (confirm.isConfirmed) {
+                        const res = await fetch(`/dropshipping/${id}`, { method: 'DELETE' });
+                        const data = await res.json();
+                        if (data.success) {
+                            document.getElementById(`ds-row-${id}`)?.remove();
+                            Swal.fire({ icon: 'success', title: 'Deleted', timer: 1200, showConfirmButton: false });
+                        }
+                    }
+                });
+            });
+        </script>
+    </body>
+
+</html>

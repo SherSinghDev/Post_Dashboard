@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en" class="h-100">
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dropshipping Admin Login | BSRF</title>
+    <link rel="shortcut icon" type="image/png" href="https://bsrfindia.com/images/logo/logo.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/sweetalert2/11.23.0/sweetalert2.min.css">
+    <link href="/css/style.css" rel="stylesheet">
+    <style>
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .ds-login-card {
+            background: rgba(30, 41, 59, 0.94);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            border-radius: 18px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55);
+            max-width: 440px;
+            width: 100%;
+            padding: 36px 32px;
+            color: #e2e8f0;
+        }
+        .ds-login-icon {
+            width: 58px;
+            height: 58px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 24px;
+            margin: 0 auto 16px;
+        }
+        .ds-input {
+            background: #0f172a !important;
+            border: 1px solid #334155 !important;
+            color: #f8fafc !important;
+            border-radius: 10px !important;
+            padding: 11px 14px !important;
+        }
+        .ds-input:focus {
+            border-color: #6366f1 !important;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.22) !important;
+        }
+        .ds-btn {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            border: none;
+            color: #fff;
+            font-weight: 600;
+            padding: 12px;
+            border-radius: 10px;
+            width: 100%;
+        }
+        .ds-btn:hover {
+            color: #fff;
+            opacity: 0.95;
+        }
+        @media (max-width: 576px) {
+            .ds-login-card {
+                padding: 24px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="ds-login-card">
+        <div class="text-center mb-4">
+            <div class="ds-login-icon">
+                <i class="fas fa-box-open"></i>
+            </div>
+            <h3 class="text-white fw-bold mb-1">Dropshipping Portal</h3>
+            <p class="text-muted mb-0" style="font-size: 14px;">Sign in to view your assigned Dropshipping leads</p>
+        </div>
+
+        <form id="ds-login-form">
+            <div class="mb-3">
+                <label class="form-label text-light fw-semibold">Email ID</label>
+                <input type="email" name="email" class="form-control ds-input" placeholder="dropshipping1@bsrf.com" required>
+            </div>
+            <div class="mb-4">
+                <label class="form-label text-light fw-semibold">Password</label>
+                <input type="password" name="password" class="form-control ds-input" placeholder="Enter your password" required>
+            </div>
+            <button type="submit" id="login-btn" class="btn ds-btn">
+                <i class="fas fa-sign-in-alt me-2"></i> Sign In
+            </button>
+        </form>
+
+        <div class="text-center mt-4" style="font-size: 13px;">
+            <a href="/dropshipping" class="text-decoration-none" style="color: #818cf8;">
+                <i class="fas fa-arrow-left me-1"></i> Back to Dropshipping Form
+            </a>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert2/11.23.0/sweetalert2.min.js"></script>
+    <script>
+        document.getElementById('ds-login-form').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const form = e.target;
+            const btn = document.getElementById('login-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Signing in...';
+
+            try {
+                const res = await fetch('/dropshipping/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: form.email.value.trim(),
+                        password: form.password.value
+                    })
+                });
+                const data = await res.json();
+                if (data.login) {
+                    window.location.href = data.redirect || '/dropshipping/dashboard';
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Login Failed',
+                        text: data.message || 'Invalid credentials'
+                    });
+                }
+            } catch (err) {
+                console.error(err);
+                Swal.fire({ icon: 'error', title: 'Error', text: 'Unable to sign in right now.' });
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i> Sign In';
+            }
+        });
+    </script>
+</body>
+
+</html>
