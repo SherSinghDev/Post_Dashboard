@@ -194,14 +194,15 @@
                                                                         <td>
                                                                             <small>
                                                                                 <%= new
-                                                                                    Date(app.createdAt).toLocaleDateString('en-IN')
+                                                                                    Date(app.createdAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })
                                                                                     %>
                                                                             </small><br>
                                                                             <small class="text-muted">
                                                                                 <%= new
                                                                                     Date(app.createdAt).toLocaleTimeString('en-IN',
                                                                                     { hour: '2-digit' ,
-                                                                                    minute: '2-digit' }) %>
+                                                                                    minute: '2-digit' ,
+                                                                                    timeZone: 'Asia/Kolkata' }) %>
                                                                             </small>
                                                                         </td>
                                                                         <td class="fw-semibold">
