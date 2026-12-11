@@ -998,12 +998,6 @@
                                                                     <i class="fas fa-phone-alt"></i> Call
                                                                 </a>
                                                             <% } %>
-                                                            <button type="button" 
-                                                                    class="btn btn-sm btn-outline-info" 
-                                                                    title="View Patients Referred by this Member"
-                                                                    onclick="filterPatientsByMember('<%= m.userId %>', '<%= m.name %>')">
-                                                                <i class="fas fa-notes-medical me-1"></i>Patients
-                                                            </button>
                                                         </div>
                                                     </td>
                                                 </tr>
@@ -1516,6 +1510,9 @@
                             <td>${c.mobile || '-'}</td>
                             <td class="text-center"><span class="badge bg-info text-dark">${c.referredPatientsCount || 0}</span></td>
                             <td><small>${c.createdAt ? new Date(c.createdAt).toLocaleDateString('en-IN') : '-'}</small></td>
+                            <td class="text-end">
+                                ${c.mobile ? `<a href="tel:${c.mobile}" class="btn btn-xs btn-success" title="Call ${c.name || ''}"><i class="fas fa-phone-alt me-1"></i>Call</a>` : '<span class="text-muted small">-</span>'}
+                            </td>
                         </tr>
                     `).join('');
 
@@ -1534,6 +1531,7 @@
                                         <th>Contact</th>
                                         <th class="text-center">Referred Patients</th>
                                         <th>Joined</th>
+                                        <th class="text-end">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody>${rowsHtml}</tbody>
@@ -1545,7 +1543,10 @@
                         subRow.find('td').html(`<div class="text-muted small py-2">No referred patients found for ${data.parentUser?.name || 'this officer'}.</div>`);
                         return;
                     }
-                    const pRowsHtml = data.items.map((p, i) => `
+                    window._subtablePatients = window._subtablePatients || {};
+                    const pRowsHtml = data.items.map((p, i) => {
+                        window._subtablePatients[p._id] = p;
+                        return `
                         <tr>
                             <td>${i + 1}</td>
                             <td class="fw-semibold">${p.patientName || '-'}</td>
@@ -1555,8 +1556,17 @@
                             <td><span class="badge bg-secondary">${p.otherStatus?.doctorStatus || 'Pending'}</span></td>
                             <td><span class="badge bg-info text-dark">${p.otherStatus?.deliveryStatus || 'N/A'}</span></td>
                             <td><small>${p.createdAt ? new Date(p.createdAt).toLocaleDateString('en-IN') : '-'}</small></td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-1">
+                                    ${p.mobileNumber ? `<a href="tel:${p.mobileNumber}" class="btn btn-xs btn-success" title="Call ${p.patientName || ''}"><i class="fas fa-phone-alt"></i></a>` : ''}
+                                    <button type="button" class="btn btn-xs btn-primary view-patient-btn" data-pid="${p._id}" title="View Patient Details">
+                                        <i class="fas fa-eye me-1"></i>View
+                                    </button>
+                                </div>
+                            </td>
                         </tr>
-                    `).join('');
+                    `;
+                    }).join('');
 
                     subRow.find('td').html(`
                         <div class="mb-2 fw-semibold small text-success">
@@ -1574,6 +1584,7 @@
                                         <th>Doctor Status</th>
                                         <th>Delivery Status</th>
                                         <th>Date</th>
+                                        <th class="text-end">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody>${pRowsHtml}</tbody>
@@ -1586,6 +1597,52 @@
                 subRow.find('td').html('<div class="text-danger small">Error loading sub-table data.</div>');
             }
         });
+        // Open Patient Details Modal
+        $(document).on('click', '.view-patient-btn', function () {
+            const pid = $(this).attr('data-pid');
+            const p = (window._subtablePatients || {})[pid];
+            if (!p) return;
+
+            const address = [p.houseOrStreet, p.locality, p.landmark, p.cityOrDistrict, p.state, p.pinCode].filter(Boolean).join(', ') || '-';
+            const st = p.otherStatus || {};
+            $('#patientDetailsModalBody').html(`
+                <div class="row g-3">
+                    <div class="col-md-6"><strong>Patient Name:</strong><div>${p.patientName || '-'}</div></div>
+                    <div class="col-md-6"><strong>Father / Husband Name:</strong><div>${p.fatherOrHusbandName || '-'}</div></div>
+                    <div class="col-md-6"><strong>Gender:</strong><div>${p.gender || '-'}</div></div>
+                    <div class="col-md-6"><strong>Register No:</strong><div>${p.registerNo || '-'}</div></div>
+                    <div class="col-md-6"><strong>Mobile Number:</strong><div>${p.mobileNumber ? `<a href="tel:${p.mobileNumber}">${p.mobileNumber}</a>` : '-'}</div></div>
+                    <div class="col-md-6"><strong>Emergency Contact:</strong><div>${p.emergencyContact || '-'}</div></div>
+                    <div class="col-md-6"><strong>Disease Name:</strong><div>${p.diseaseName || '-'}</div></div>
+                    <div class="col-md-6"><strong>Duration:</strong><div>${p.duration || '-'}</div></div>
+                    <div class="col-12"><strong>Full Address:</strong><div>${address}</div></div>
+                    <div class="col-md-6"><strong>Referred By:</strong><div>${p.referredBy || '-'}</div></div>
+                    <div class="col-md-6"><strong>Submitted Date:</strong><div>${p.createdAt ? new Date(p.createdAt).toLocaleString('en-IN') : '-'}</div></div>
+                    <div class="col-md-4"><strong>Doctor Status:</strong><div><span class="badge bg-secondary">${st.doctorStatus || 'Pending'}</span></div></div>
+                    <div class="col-md-4"><strong>Support Status:</strong><div><span class="badge bg-info text-dark">${st.supportStatus || 'N/A'}</span></div></div>
+                    <div class="col-md-4"><strong>Delivery Status:</strong><div><span class="badge bg-success">${st.deliveryStatus || 'N/A'}</span></div></div>
+                    <div class="col-md-6"><strong>Tracking ID:</strong><div>${st.trackingIdStatus || '-'}</div></div>
+                    <div class="col-md-6"><strong>Patient Status:</strong><div>${st.patientStatus || '-'}</div></div>
+                </div>
+            `);
+            $('#patientDetailsModal').modal('show');
+        });
     </script>
+
+    <!-- Patient Details Modal -->
+    <div class="modal fade" id="patientDetailsModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold"><i class="fas fa-user-injured me-2 text-primary"></i>Patient Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="patientDetailsModalBody"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
 </body>
 </html>

@@ -835,7 +835,6 @@ router.get('/team/children/:id', async (req, res) => {
         // Leaf / Field Officer: return referred patients
         const patients = targetUser.userId
             ? await PatientForm.find({ referredBy: targetUser.userId })
-                .select('patientName mobileNumber diseaseName cityOrDistrict state otherStatus createdAt')
                 .sort({ createdAt: -1 })
                 .lean()
             : [];
