@@ -897,8 +897,9 @@
                                         </tr>
                                     </thead>
                                     <tbody id="membersTableBody">
-                                        <% if (descendants && descendants.length > 0) { %>
-                                            <% descendants.forEach(function(m, idx) { %>
+                                        <% const directMembers = (descendants || []).filter(m => m.level === 1); %>
+                                        <% if (directMembers.length > 0) { %>
+                                            <% directMembers.forEach(function(m, idx) { %>
                                                 <% 
                                                     let posClass = 'badge-pos-default';
                                                     if (m.normPosition === 'State Head') posClass = 'badge-pos-state';
@@ -911,7 +912,14 @@
                                                     data-raw-pos="<%= m.position || '' %>"
                                                     data-id="<%= m.userId || '' %>"
                                                     data-search="<%= (m.name || '') + ' ' + (m.userId || '') + ' ' + (m.mobile || '') + ' ' + (m.district || '') + ' ' + (m.block || '') + ' ' + (m.normPosition || '') %>">
-                                                    <td class="text-muted"><%= idx + 1 %></td>
+                                                    <td class="text-muted">
+                                                        <div class="d-flex align-items-center gap-2">
+                                                            <button type="button" class="btn btn-xs btn-outline-primary toggle-children-btn" data-id="<%= m._id %>" title="View Children / Referred Patients">
+                                                                <i class="fas fa-chevron-down"></i>
+                                                            </button>
+                                                            <span><%= idx + 1 %></span>
+                                                        </div>
+                                                    </td>
                                                     <td>
                                                         <div class="d-flex align-items-center gap-2">
                                                             <div class="team-avatar-circle">
@@ -1449,6 +1457,135 @@
                 if (targetBtn) targetBtn.click();
             }
         })();
+        // Recursive Hierarchy Sub-Table Toggle (State Head -> District -> Block -> Field Officer -> Referred Patients)
+        $(document).on('click', '.toggle-children-btn', async function () {
+            const btn = $(this);
+            const id = btn.attr('data-id');
+            const parentRow = btn.closest('tr');
+            const existingSub = $(`#sub-row-${id}`);
+            const icon = btn.find('i');
+
+            if (existingSub.length > 0) {
+                existingSub.toggle();
+                icon.toggleClass('fa-chevron-down fa-chevron-up');
+                return;
+            }
+
+            const colSpan = parentRow.children('td').length || 10;
+            const subRow = $(`
+                <tr class="subtable-row" id="sub-row-${id}">
+                    <td colspan="${colSpan}" class="p-3" style="background: rgba(99, 102, 241, 0.05);">
+                        <div class="text-center py-2 text-muted">
+                            <i class="fas fa-spinner fa-spin me-2"></i> Loading...
+                        </div>
+                    </td>
+                </tr>
+            `);
+            parentRow.after(subRow);
+            icon.removeClass('fa-chevron-down').addClass('fa-chevron-up');
+
+            try {
+                const res = await fetch(`/users/team/children/${id}`);
+                const data = await res.json();
+                if (!data.success) {
+                    subRow.find('td').html(`<div class="text-danger small">${data.message || 'Failed to load data'}</div>`);
+                    return;
+                }
+
+                if (data.type === 'users') {
+                    if (!data.items || data.items.length === 0) {
+                        subRow.find('td').html('<div class="text-muted small py-2">No direct child members found.</div>');
+                        return;
+                    }
+                    const rowsHtml = data.items.map((c, i) => `
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <button type="button" class="btn btn-xs btn-outline-primary toggle-children-btn" data-id="${c._id}" title="View Children / Referred Patients">
+                                        <i class="fas fa-chevron-down"></i>
+                                    </button>
+                                    <span>${i + 1}</span>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="fw-bold">${c.name || ''}</div>
+                                <small class="text-muted">ID: #${c.userId || 'N/A'}</small>
+                            </td>
+                            <td><span class="badge bg-primary">${c.position || 'Member'}</span></td>
+                            <td>${[c.block, c.district, c.state].filter(Boolean).join(', ') || '-'}</td>
+                            <td>${c.mobile || '-'}</td>
+                            <td class="text-center"><span class="badge bg-info text-dark">${c.referredPatientsCount || 0}</span></td>
+                            <td><small>${c.createdAt ? new Date(c.createdAt).toLocaleDateString('en-IN') : '-'}</small></td>
+                        </tr>
+                    `).join('');
+
+                    subRow.find('td').html(`
+                        <div class="mb-2 fw-semibold small text-primary">
+                            <i class="fas fa-sitemap me-1"></i> Direct Members under ${data.parentUser?.name || ''} (${data.items.length})
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Member</th>
+                                        <th>Position</th>
+                                        <th>Location</th>
+                                        <th>Contact</th>
+                                        <th class="text-center">Referred Patients</th>
+                                        <th>Joined</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${rowsHtml}</tbody>
+                            </table>
+                        </div>
+                    `);
+                } else {
+                    if (!data.items || data.items.length === 0) {
+                        subRow.find('td').html(`<div class="text-muted small py-2">No referred patients found for ${data.parentUser?.name || 'this officer'}.</div>`);
+                        return;
+                    }
+                    const pRowsHtml = data.items.map((p, i) => `
+                        <tr>
+                            <td>${i + 1}</td>
+                            <td class="fw-semibold">${p.patientName || '-'}</td>
+                            <td>${p.mobileNumber || '-'}</td>
+                            <td>${p.diseaseName || '-'}</td>
+                            <td>${[p.cityOrDistrict, p.state].filter(Boolean).join(', ') || '-'}</td>
+                            <td><span class="badge bg-secondary">${p.otherStatus?.doctorStatus || 'Pending'}</span></td>
+                            <td><span class="badge bg-info text-dark">${p.otherStatus?.deliveryStatus || 'N/A'}</span></td>
+                            <td><small>${p.createdAt ? new Date(p.createdAt).toLocaleDateString('en-IN') : '-'}</small></td>
+                        </tr>
+                    `).join('');
+
+                    subRow.find('td').html(`
+                        <div class="mb-2 fw-semibold small text-success">
+                            <i class="fas fa-user-injured me-1"></i> Referred Patients by ${data.parentUser?.name || ''} (${data.items.length})
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Patient Name</th>
+                                        <th>Mobile</th>
+                                        <th>Disease</th>
+                                        <th>Location</th>
+                                        <th>Doctor Status</th>
+                                        <th>Delivery Status</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${pRowsHtml}</tbody>
+                            </table>
+                        </div>
+                    `);
+                }
+            } catch (err) {
+                console.error(err);
+                subRow.find('td').html('<div class="text-danger small">Error loading sub-table data.</div>');
+            }
+        });
     </script>
 </body>
 </html>

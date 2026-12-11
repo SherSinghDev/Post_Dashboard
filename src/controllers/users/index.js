@@ -792,6 +792,65 @@ router.get('/team/details/:id', async (req, res) => {
     }
 });
 
+router.get('/team/children/:id', async (req, res) => {
+    if (!req.session.userId) {
+        return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+    try {
+        const targetUser = await Users.findById(req.params.id).select('_id name userId position role');
+        if (!targetUser) {
+            return res.status(404).json({ success: false, message: "User not found" });
+        }
+
+        const directChildren = await Users.find({ parentUser: targetUser._id })
+            .select('_id name userId position state district block mobile createdAt')
+            .sort({ createdAt: -1 })
+            .lean();
+
+        if (directChildren.length > 0) {
+            const childUserIds = directChildren.map(c => c.userId).filter(Boolean);
+            const patientCounts = childUserIds.length > 0
+                ? await PatientForm.aggregate([
+                    { $match: { referredBy: { $in: childUserIds } } },
+                    { $group: { _id: '$referredBy', count: { $sum: 1 } } }
+                ])
+                : [];
+            const countMap = {};
+            patientCounts.forEach(p => { countMap[p._id] = p.count; });
+
+            const items = directChildren.map(c => ({
+                ...c,
+                referredPatientsCount: countMap[c.userId] || 0
+            }));
+
+            return res.json({
+                success: true,
+                type: 'users',
+                parentUser: targetUser,
+                items
+            });
+        }
+
+        // Leaf / Field Officer: return referred patients
+        const patients = targetUser.userId
+            ? await PatientForm.find({ referredBy: targetUser.userId })
+                .select('patientName mobileNumber diseaseName cityOrDistrict state otherStatus createdAt')
+                .sort({ createdAt: -1 })
+                .lean()
+            : [];
+
+        return res.json({
+            success: true,
+            type: 'patients',
+            parentUser: targetUser,
+            items: patients
+        });
+    } catch (err) {
+        console.error("Error fetching team children:", err);
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+
 // Route: Get Single Member Details (Enforces Level 1 full details vs Level 2-5 privacy masking)
 router.get('/network/details/:id', async (req, res) => {
     if (!req.session.userId) {
