@@ -215,6 +215,13 @@
 
             // Submit form
             const form = document.getElementById('register-form');
+            const submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn && submitBtn.disabled) return;
+            const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Submitting...';
+            }
             try {
                 const res = await fetch('/applications/rojgaar/apply', {
                     method: "POST",
@@ -247,6 +254,11 @@
                     title: "Network Error",
                     text: err.message,
                 });
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalBtnHtml;
+                }
             }
         });
     </script>

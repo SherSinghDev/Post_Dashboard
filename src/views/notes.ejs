@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<%- include('./globals/head') %>
+
+<body>
+    <div id="main-wrapper">
+        <%- include('./globals/navHeader') %>
+        <%- include('./globals/header') %>
+        <%- include('./globals/sidebar') %>
+
+        <div class="content-body">
+            <div class="container-fluid">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+                    <div>
+                        <h3 class="mb-1 fw-bold">
+                            <%= panel === 'rojgaar' ? 'Rojgaar Sathi Notes' : 'Dropshipping Notes' %>
+                        </h3>
+                        <p class="text-muted mb-0">Add and manage follow-up notes and lead statuses</p>
+                    </div>
+                    <input type="text" id="notes-search" class="form-control" style="max-width: 280px;" placeholder="Search name, mobile, notes...">
+                </div>
+
+                <!-- Add New Note Form -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0 fw-bold"><i class="fas fa-plus-circle me-2 text-primary"></i>Add New Note</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="add-note-form">
+                            <div class="row g-3 align-items-end">
+                                <div class="col-md-3">
+                                    <label class="form-label fw-semibold">Name <small class="text-muted">(Optional)</small></label>
+                                    <input type="text" name="name" class="form-control" placeholder="Enter name">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-semibold">Mobile *</label>
+                                    <input type="tel" name="mobile" class="form-control" placeholder="Enter mobile number" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Notes *</label>
+                                    <input type="text" name="notes" class="form-control" placeholder="Enter notes..." required>
+                                </div>
+                                <div class="col-md-2">
+                                    <button type="submit" id="add-note-btn" class="btn btn-primary w-100">
+                                        <i class="fas fa-save me-1"></i> Save Note
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Notes Table -->
+                <div class="card">
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle" id="notes-table">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Date</th>
+                                        <th>Name</th>
+                                        <th>Mobile</th>
+                                        <th>Notes</th>
+                                        <th>Status</th>
+                                        <th class="text-end">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% if (notesList && notesList.length > 0) { %>
+                                        <% notesList.forEach((n, idx) => { %>
+                                            <%
+                                                let badgeClass = 'bg-warning text-dark';
+                                                if (n.status === 'Interested') badgeClass = 'bg-info text-dark';
+                                                else if (n.status === 'Not Interested') badgeClass = 'bg-danger';
+                                                else if (n.status === 'Done') badgeClass = 'bg-success';
+                                            %>
+                                            <tr class="note-row" id="note-row-<%= n._id %>">
+                                                <td><%= idx + 1 %></td>
+                                                <td>
+                                                    <small><%= new Date(n.createdAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) %></small><br>
+                                                    <small class="text-muted"><%= new Date(n.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) %></small>
+                                                </td>
+                                                <td class="fw-semibold"><%= n.name || '-' %></td>
+                                                <td>
+                                                    <a href="tel:<%= n.mobile %>" class="text-decoration-none fw-semibold">
+                                                        <i class="fas fa-phone-alt text-success me-1"></i><%= n.mobile %>
+                                                    </a>
+                                                </td>
+                                                <td><%= n.notes %></td>
+                                                <td>
+                                                    <span class="badge <%= badgeClass %>" id="note-status-badge-<%= n._id %>"><%= n.status %></span>
+                                                </td>
+                                                <td class="text-end">
+                                                    <div class="d-inline-flex align-items-center gap-1">
+                                                        <div class="dropdown d-inline-block">
+                                                            <button class="btn btn-sm btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                                                Status
+                                                            </button>
+                                                            <ul class="dropdown-menu dropdown-menu-end shadow">
+                                                                <li><a class="dropdown-item change-note-status text-info fw-semibold" href="javascript:void(0)" data-id="<%= n._id %>" data-status="Interested">Interested</a></li>
+                                                                <li><a class="dropdown-item change-note-status text-danger fw-semibold" href="javascript:void(0)" data-id="<%= n._id %>" data-status="Not Interested">Not Interested</a></li>
+                                                                <li><a class="dropdown-item change-note-status text-warning fw-semibold" href="javascript:void(0)" data-id="<%= n._id %>" data-status="Pending">Pending</a></li>
+                                                                <li><a class="dropdown-item change-note-status text-success fw-semibold" href="javascript:void(0)" data-id="<%= n._id %>" data-status="Done">Done</a></li>
+                                                            </ul>
+                                                        </div>
+                                                        <button type="button" class="btn btn-sm btn-outline-danger delete-note-btn" data-id="<%= n._id %>" title="Delete">
+                                                            <i class="fas fa-trash"></i>
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        <% }) %>
+                                    <% } else { %>
+                                        <tr>
+                                            <td colspan="7" class="text-center text-muted py-4">No notes added yet.</td>
+                                        </tr>
+                                    <% } %>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/vendor/global/global.min.js"></script>
+    <script src="/js/custom.js"></script>
+    <script src="/js/deznav-init.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert2/11.23.0/sweetalert2.min.js"></script>
+    <script>
+        const BASE_NOTES_URL = '<%= baseUrl %>';
+
+        document.getElementById('notes-search')?.addEventListener('input', function () {
+            const q = this.value.toLowerCase().trim();
+            document.querySelectorAll('#notes-table tbody tr.note-row').forEach(row => {
+                row.style.display = row.innerText.toLowerCase().includes(q) ? '' : 'none';
+            });
+        });
+
+        document.getElementById('add-note-form')?.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const form = e.target;
+            const btn = document.getElementById('add-note-btn');
+            if (btn.disabled) return;
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
+
+            try {
+                const res = await fetch(BASE_NOTES_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: form.name.value.trim(),
+                        mobile: form.mobile.value.trim(),
+                        notes: form.notes.value.trim()
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    window.location.reload();
+                } else {
+                    Swal.fire('Error', data.message || 'Failed to save note', 'error');
+                }
+            } catch (err) {
+                Swal.fire('Error', 'Network error', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
+        });
+
+        $(document).on('click', '.change-note-status', async function (e) {
+            e.preventDefault();
+            const id = $(this).data('id');
+            const status = $(this).data('status');
+            try {
+                const res = await fetch(`${BASE_NOTES_URL}/${id}/status`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    const badge = $(`#note-status-badge-${id}`);
+                    badge.text(status).removeClass('bg-warning bg-info bg-danger bg-success text-dark');
+                    if (status === 'Interested') badge.addClass('bg-info text-dark');
+                    else if (status === 'Not Interested') badge.addClass('bg-danger');
+                    else if (status === 'Done') badge.addClass('bg-success');
+                    else badge.addClass('bg-warning text-dark');
+                    Swal.fire({ icon: 'success', title: 'Updated!', timer: 1000, showConfirmButton: false });
+                } else {
+                    Swal.fire('Error', data.message || 'Failed to update status', 'error');
+                }
+            } catch (err) {
+                Swal.fire('Error', 'Network error', 'error');
+            }
+        });
+
+        $(document).on('click', '.delete-note-btn', async function () {
+            const id = $(this).data('id');
+            const confirm = await Swal.fire({
+                title: 'Delete Note?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Delete'
+            });
+            if (confirm.isConfirmed) {
+                const res = await fetch(`${BASE_NOTES_URL}/${id}`, { method: 'DELETE' });
+                const data = await res.json();
+                if (data.success) {
+                    $(`#note-row-${id}`).remove();
+                }
+            }
+        });
+    </script>
+</body>
+</html>

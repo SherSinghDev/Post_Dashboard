@@ -4,6 +4,7 @@ const bcrypt = require('bcrypt');
 const Users = require('../../modals/users');
 const DropshippingApplication = require('../../modals/dropshippingApplication');
 const DropshippingCounter = require('../../modals/dropshippingCounter');
+const AdminNote = require('../../modals/adminNote');
 
 const DROPSHIPPING_USERS_SEED = [
     { index: 1, userId: 'DS-1', name: 'Dropshipping Admin 1', email: 'dropshipping1@bsrf.com' },
@@ -349,6 +350,97 @@ router.delete('/:id', async (req, res) => {
     } catch (error) {
         console.error('Dropshipping delete error:', error);
         return res.status(500).json({ success: false, message: 'Failed to delete entry' });
+    }
+});
+
+router.get('/notes', async (req, res) => {
+    if (!req.session.userId) return res.redirect('/dropshipping/login');
+    try {
+        const user = await Users.findOne({ _id: req.session.userId });
+        if (!user || (user.role !== 'dropshipping_admin' && user.role !== 'Admin')) {
+            return res.redirect('/dropshipping/login');
+        }
+        const query = { panel: 'dropshipping' };
+        if (user.role === 'dropshipping_admin') {
+            query.createdBy = user._id;
+        }
+        const notesList = await AdminNote.find(query).sort({ createdAt: -1 }).lean();
+        res.render('notes', {
+            user,
+            panel: 'dropshipping',
+            baseUrl: '/dropshipping/notes',
+            notesList,
+            page: 'Dropshipping Notes'
+        });
+    } catch (err) {
+        console.error('Error loading dropshipping notes:', err);
+        res.status(500).send('Error loading notes');
+    }
+});
+
+router.post('/notes', async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ success: false, message: 'Unauthorized' });
+    try {
+        const user = await Users.findOne({ _id: req.session.userId });
+        if (!user || (user.role !== 'dropshipping_admin' && user.role !== 'Admin')) {
+            return res.status(403).json({ success: false, message: 'Forbidden' });
+        }
+        const { name, mobile, notes } = req.body;
+        if (!mobile || !notes) {
+            return res.status(400).json({ success: false, message: 'Mobile and Notes are required.' });
+        }
+        const doc = await AdminNote.create({
+            panel: 'dropshipping',
+            name: String(name || '').trim(),
+            mobile: String(mobile).trim(),
+            notes: String(notes).trim(),
+            status: 'Pending',
+            createdBy: user._id,
+            createdByName: user.name || ''
+        });
+        res.json({ success: true, data: doc });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+
+router.put('/notes/:id/status', async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ success: false, message: 'Unauthorized' });
+    try {
+        const user = await Users.findOne({ _id: req.session.userId });
+        if (!user || (user.role !== 'dropshipping_admin' && user.role !== 'Admin')) {
+            return res.status(403).json({ success: false, message: 'Forbidden' });
+        }
+        const { status } = req.body;
+        if (!['Pending', 'Interested', 'Not Interested', 'Done'].includes(status)) {
+            return res.status(400).json({ success: false, message: 'Invalid status' });
+        }
+        const filter = { _id: req.params.id, panel: 'dropshipping' };
+        if (user.role === 'dropshipping_admin') {
+            filter.createdBy = user._id;
+        }
+        await AdminNote.findOneAndUpdate(filter, { $set: { status } });
+        res.json({ success: true });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+
+router.delete('/notes/:id', async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ success: false, message: 'Unauthorized' });
+    try {
+        const user = await Users.findOne({ _id: req.session.userId });
+        if (!user || (user.role !== 'dropshipping_admin' && user.role !== 'Admin')) {
+            return res.status(403).json({ success: false, message: 'Forbidden' });
+        }
+        const filter = { _id: req.params.id, panel: 'dropshipping' };
+        if (user.role === 'dropshipping_admin') {
+            filter.createdBy = user._id;
+        }
+        await AdminNote.findOneAndDelete(filter);
+        res.json({ success: true });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
     }
 });
 

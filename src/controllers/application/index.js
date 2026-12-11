@@ -9,6 +9,7 @@ const multer = require('multer');
 let bcrypt = require("bcrypt");
 const users = require('../../modals/users');
 const rojgaar = require('../../modals/rojgaar');
+const AdminNote = require('../../modals/adminNote');
 const stock = require('../../modals/stock');
 const { sendToSuperfone } = require('../../services/superfoneWebhook');
 const { sendSalaryGuideEmail } = require('../../services/resendService');
@@ -603,6 +604,85 @@ router.put('/rojgaar/update-handling-user/:id', async (req, res) => {
   } catch (err) {
     console.error('Error updating rojgaar handlingUser:', err);
     res.json({ success: false, message: err.message });
+  }
+});
+
+router.get('/rojgaar/notes', async (req, res) => {
+  if (!req.session.userId) return res.redirect('/auth/login');
+  try {
+    const user = await Users.findOne({ _id: req.session.userId });
+    if (!user || (user.role !== 'rojgaar_admin' && user.role !== 'Admin')) {
+      return res.redirect('/auth/login');
+    }
+    const notesList = await AdminNote.find({ panel: 'rojgaar' }).sort({ createdAt: -1 }).lean();
+    res.render('notes', {
+      user,
+      panel: 'rojgaar',
+      baseUrl: '/applications/rojgaar/notes',
+      notesList,
+      page: 'Rojgaar Sathi Notes'
+    });
+  } catch (err) {
+    console.error('Error loading rojgaar notes:', err);
+    res.status(500).send('Error loading notes');
+  }
+});
+
+router.post('/rojgaar/notes', async (req, res) => {
+  if (!req.session.userId) return res.status(401).json({ success: false, message: 'Unauthorized' });
+  try {
+    const user = await Users.findOne({ _id: req.session.userId });
+    if (!user || (user.role !== 'rojgaar_admin' && user.role !== 'Admin')) {
+      return res.status(403).json({ success: false, message: 'Forbidden' });
+    }
+    const { name, mobile, notes } = req.body;
+    if (!mobile || !notes) {
+      return res.status(400).json({ success: false, message: 'Mobile and Notes are required.' });
+    }
+    const doc = await AdminNote.create({
+      panel: 'rojgaar',
+      name: String(name || '').trim(),
+      mobile: String(mobile).trim(),
+      notes: String(notes).trim(),
+      status: 'Pending',
+      createdBy: user._id,
+      createdByName: user.name || ''
+    });
+    res.json({ success: true, data: doc });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.put('/rojgaar/notes/:id/status', async (req, res) => {
+  if (!req.session.userId) return res.status(401).json({ success: false, message: 'Unauthorized' });
+  try {
+    const user = await Users.findOne({ _id: req.session.userId });
+    if (!user || (user.role !== 'rojgaar_admin' && user.role !== 'Admin')) {
+      return res.status(403).json({ success: false, message: 'Forbidden' });
+    }
+    const { status } = req.body;
+    if (!['Pending', 'Interested', 'Not Interested', 'Done'].includes(status)) {
+      return res.status(400).json({ success: false, message: 'Invalid status' });
+    }
+    await AdminNote.findOneAndUpdate({ _id: req.params.id, panel: 'rojgaar' }, { $set: { status } });
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.delete('/rojgaar/notes/:id', async (req, res) => {
+  if (!req.session.userId) return res.status(401).json({ success: false, message: 'Unauthorized' });
+  try {
+    const user = await Users.findOne({ _id: req.session.userId });
+    if (!user || (user.role !== 'rojgaar_admin' && user.role !== 'Admin')) {
+      return res.status(403).json({ success: false, message: 'Forbidden' });
+    }
+    await AdminNote.findOneAndDelete({ _id: req.params.id, panel: 'rojgaar' });
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
   }
 });
 
