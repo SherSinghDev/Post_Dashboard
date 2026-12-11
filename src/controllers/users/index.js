@@ -7,6 +7,7 @@ let bcrypt = require("bcrypt")
 let crypto = require("crypto");
 let Payment = require('../../modals/payment')
 let Doctor = require('../../modals/doctors')
+const PatientForm = require('../../modals/patientForm');
 
 // ===== MULTER CONFIGURATION =====
 const storage = multer.diskStorage({
