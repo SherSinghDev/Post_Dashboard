@@ -265,6 +265,7 @@ router.get('/patients', async (req, res) => {
         {
           $project: {
             patientName: 1,
+            handlingDoctor: 1,
             fatherOrHusbandName: 1,
             gender: 1,
             houseOrStreet: 1,
@@ -407,6 +408,7 @@ router.get('/varifiedpatients', async (req, res) => {
         {
           $project: {
             patientName: 1,
+            handlingDoctor: 1,
             fatherOrHusbandName: 1,
             gender: 1,
             houseOrStreet: 1,
@@ -529,6 +531,7 @@ router.get('/notinterestedpatients', async (req, res) => {
         {
           $project: {
             patientName: 1,
+            handlingDoctor: 1,
             fatherOrHusbandName: 1,
             gender: 1,
             houseOrStreet: 1,
@@ -627,7 +630,8 @@ router.get('/pendingpatients', async (req, res) => {
           },
           {
             $project: {
-              patientName: 1, fatherOrHusbandName: 1, gender: 1, houseOrStreet: 1, locality: 1, cityOrDistrict: 1, state: 1, landmark: 1, pinCode: 1, mobileNumber: 1, emergencyContact: 1, referredBy: 1, diseaseName: 1, medicalReport: 1, otherStatus: 1, registerNo: 1, createdAt: 1, duration: 1, type: 1, "referrer": 1, "allParents": 1
+              patientName: 1,
+            handlingDoctor: 1, fatherOrHusbandName: 1, gender: 1, houseOrStreet: 1, locality: 1, cityOrDistrict: 1, state: 1, landmark: 1, pinCode: 1, mobileNumber: 1, emergencyContact: 1, referredBy: 1, diseaseName: 1, medicalReport: 1, otherStatus: 1, registerNo: 1, createdAt: 1, duration: 1, type: 1, "referrer": 1, "allParents": 1
             }
           }
         ]);
@@ -677,6 +681,7 @@ router.get('/pendingpatients', async (req, res) => {
           {
             $project: {
               patientName: 1,
+            handlingDoctor: 1,
               fatherOrHusbandName: 1,
               gender: 1,
               houseOrStreet: 1,
@@ -743,6 +748,7 @@ router.get('/pendingpatients', async (req, res) => {
           {
             $project: {
               patientName: 1,
+            handlingDoctor: 1,
               fatherOrHusbandName: 1,
               gender: 1,
               houseOrStreet: 1,
@@ -809,6 +815,7 @@ router.get('/pendingpatients', async (req, res) => {
           {
             $project: {
               patientName: 1,
+            handlingDoctor: 1,
               fatherOrHusbandName: 1,
               gender: 1,
               houseOrStreet: 1,
@@ -879,6 +886,7 @@ router.get('/pendingpatients', async (req, res) => {
           {
             $project: {
               patientName: 1,
+            handlingDoctor: 1,
               fatherOrHusbandName: 1,
               gender: 1,
               houseOrStreet: 1,
@@ -989,6 +997,7 @@ router.get('/orders', async (req, res) => {
           {
             $project: {
               patientName: 1,
+            handlingDoctor: 1,
               fatherOrHusbandName: 1,
               gender: 1,
               houseOrStreet: 1,
@@ -1068,6 +1077,7 @@ router.get('/orders', async (req, res) => {
           {
             $project: {
               patientName: 1,
+            handlingDoctor: 1,
               fatherOrHusbandName: 1,
               gender: 1,
               houseOrStreet: 1,
@@ -1177,6 +1187,7 @@ router.get('/delivered', async (req, res) => {
           {
             $project: {
               patientName: 1,
+            handlingDoctor: 1,
               fatherOrHusbandName: 1,
               gender: 1,
               houseOrStreet: 1,
@@ -1254,6 +1265,7 @@ router.get('/delivered', async (req, res) => {
           {
             $project: {
               patientName: 1,
+            handlingDoctor: 1,
               fatherOrHusbandName: 1,
               gender: 1,
               houseOrStreet: 1,
@@ -1454,6 +1466,21 @@ router.put('/update-doctor-status/:id', async (req, res) => {
       }
     );
     res.json({ success: true, message: "Doctor status updated successfully" });
+  } catch (err) {
+    console.log(err);
+    res.json({ success: false, message: err.message });
+  }
+});
+
+// Update Handling Doctor Name (Pammo, Shalu, Anu)
+router.put('/update-handling-doctor/:id', async (req, res) => {
+  try {
+    const { handlingDoctor } = req.body;
+    await PatientForm.findByIdAndUpdate(
+      req.params.id,
+      { $set: { handlingDoctor: String(handlingDoctor || '').trim() } }
+    );
+    res.json({ success: true, message: "Doctor name updated successfully" });
   } catch (err) {
     console.log(err);
     res.json({ success: false, message: err.message });

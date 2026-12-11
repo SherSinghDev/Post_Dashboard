@@ -891,7 +891,6 @@
                                             <th>Reporting To / पालक</th>
                                             <th>Location / क्षेत्र</th>
                                             <th style="min-width: 145px;">Contact / संपर्क</th>
-                                            <th class="text-center">Referred Patients</th>
                                             <th>Joined Date</th>
                                             <th class="text-end" style="min-width: 180px;">Action</th>
                                         </tr>
@@ -981,10 +980,8 @@
                                                             <% } %>
                                                         </div>
                                                     </td>
-                                                    <td class="text-center">
-                                                        <span class="badge rounded-pill <%= m.totalPatientsReferred > 0 ? 'bg-info text-white' : 'team-uid-badge' %> px-3 py-2 fw-bold" style="font-size: 13px;">
-                                                            <%= m.totalPatientsReferred || 0 %>
-                                                        </span>
+                                                    <td>
+                                                        <span class="badge bg-light text-dark"><%= p.handlingDoctor || '-' %></span>
                                                     </td>
                                                     <td class="table-sub-text small">
                                                         <%= m.createdAt ? new Date(m.createdAt).toLocaleDateString('en-GB') : 'N/A' %>
@@ -999,6 +996,9 @@
                                                                 </a>
                                                             <% } %>
                                                         </div>
+                                                    </td>
+                                                    <td>
+                                                        <span class="badge bg-light text-dark"><%= p.handlingDoctor || '-' %></span>
                                                     </td>
                                                 </tr>
                                             <% }); %>
@@ -1075,6 +1075,7 @@
                                             <th style="min-width: 45px;">#</th>
                                             <th style="min-width: 135px;">Reg. No & Date</th>
                                             <th style="min-width: 170px;">Patient Name / मरीज का नाम</th>
+                                            <th style="min-width: 120px;">Doctor Name</th>
                                             <th style="min-width: 170px;">Disease / बीमारी</th>
                                             <th style="min-width: 130px;">Location / क्षेत्र</th>
                                             <th style="min-width: 180px;">Referred By / रेफरर</th>
@@ -1121,6 +1122,9 @@
                                                                 <i class="fas fa-phone-slash me-1"></i>N/A
                                                             <% } %>
                                                         </div>
+                                                    </td>
+                                                    <td>
+                                                        <span class="badge bg-light text-dark"><%= p.handlingDoctor || '-' %></span>
                                                     </td>
                                                     <td>
                                                         <div class="patient-disease-tag">
@@ -1550,6 +1554,7 @@
                         <tr>
                             <td>${i + 1}</td>
                             <td class="fw-semibold">${p.patientName || '-'}</td>
+                            <td>${p.handlingDoctor || '-'}</td>
                             <td>${p.mobileNumber || '-'}</td>
                             <td>${p.diseaseName || '-'}</td>
                             <td>${[p.cityOrDistrict, p.state].filter(Boolean).join(', ') || '-'}</td>
@@ -1578,6 +1583,7 @@
                                     <tr>
                                         <th>#</th>
                                         <th>Patient Name</th>
+                                        <th>Doctor Name</th>
                                         <th>Mobile</th>
                                         <th>Disease</th>
                                         <th>Location</th>
@@ -1608,6 +1614,7 @@
             $('#patientDetailsModalBody').html(`
                 <div class="row g-3">
                     <div class="col-md-6"><strong>Patient Name:</strong><div>${p.patientName || '-'}</div></div>
+                    <div class="col-md-6"><strong>Doctor Name:</strong><div>${p.handlingDoctor || '-'}</div></div>
                     <div class="col-md-6"><strong>Father / Husband Name:</strong><div>${p.fatherOrHusbandName || '-'}</div></div>
                     <div class="col-md-6"><strong>Gender:</strong><div>${p.gender || '-'}</div></div>
                     <div class="col-md-6"><strong>Register No:</strong><div>${p.registerNo || '-'}</div></div>

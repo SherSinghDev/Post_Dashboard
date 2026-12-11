@@ -142,6 +142,7 @@
                                                                                 <tr>
                                                                                     <th>Reg No.</th>
                                                                                     <th>Name</th>
+                                                                                    <th>Doctor Name</th>
                                                                                     <th>Gender</th>
                                                                                     <th>City</th>
                                                                                     <th>State</th>
@@ -177,6 +178,9 @@
                                                                                             </td>
                                                                                             <td>
                                                                                                 <%= app.patientName %>
+                                                                                            </td>
+                                                                                            <td class="handling-doctor-cell" id="hd-<%= app._id %>">
+                                                                                                <%= app.handlingDoctor ? app.handlingDoctor : '-' %>
                                                                                             </td>
                                                                                             <td>
                                                                                                 <%= app.gender %>
@@ -325,6 +329,18 @@
                                                                                                                     style="color:white;"></i>
                                                                                                             </a>
                                                                                                             <% } %>
+                                                                                                <% } %>
+                                                                                                <% if (user.role === 'Admin' || user.assignedForm || user.role === 'doc') { %>
+                                                                                                <div class="btn-group">
+                                                                                                    <button type="button" class="btn btn-sm btn-info dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="Assign Doctor Name">
+                                                                                                        <i class="fa-solid fa-user-doctor"></i>
+                                                                                                    </button>
+                                                                                                    <ul class="dropdown-menu">
+                                                                                                        <li><a class="dropdown-item update-handling-doctor" href="javascript:void(0)" data-id="<%= app._id %>" data-doctor="Pammo">Pammo</a></li>
+                                                                                                        <li><a class="dropdown-item update-handling-doctor" href="javascript:void(0)" data-id="<%= app._id %>" data-doctor="Shalu">Shalu</a></li>
+                                                                                                        <li><a class="dropdown-item update-handling-doctor" href="javascript:void(0)" data-id="<%= app._id %>" data-doctor="Anu">Anu</a></li>
+                                                                                                    </ul>
+                                                                                                </div>
                                                                                                 <% } %>
                                                                                             </td>
                                                                                         </tr>
@@ -1602,6 +1618,27 @@
                         }
                     });
                 })
+
+                $(document).on('click', '.update-handling-doctor', function (e) {
+                    e.preventDefault();
+                    let id = $(this).data('id');
+                    let handlingDoctor = $(this).data('doctor');
+                    fetch(`/patientform/update-handling-doctor/${id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ handlingDoctor })
+                    })
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.success) {
+                            $(`#hd-${id}`).text(handlingDoctor);
+                            Swal.fire({ icon: 'success', title: 'Updated!', text: `Assigned to ${handlingDoctor}`, timer: 1200, showConfirmButton: false });
+                        } else {
+                            Swal.fire('Error', data.message || 'Failed to update', 'error');
+                        }
+                    })
+                    .catch(err => console.log(err));
+                });
 
                 $(document).on('click', '.update-doc-status', function (e) {
                     e.preventDefault();

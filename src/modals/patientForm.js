@@ -91,6 +91,10 @@ const patientFormSchema = new Schema({
     type: Boolean,
     default: false
   },
+  handlingDoctor: {
+    type: String,
+    default: ""
+  },
   createdAt: {
     type: Date,
     default: Date.now,
