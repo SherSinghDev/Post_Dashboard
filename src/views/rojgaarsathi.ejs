@@ -50,6 +50,7 @@
                                                                     <th>#</th>
                                                                     <th>View</th>
                                                                     <th>Name</th>
+                                                                    <th>Handled By</th>
                                                                     <th>Mobile</th>
                                                                     <th>Age</th>
                                                                     <th>Qualification</th>
@@ -77,6 +78,9 @@
                                                                             </td>
                                                                             <td>
                                                                                 <%= app.name %>
+                                                                            </td>
+                                                                            <td id="hu-<%= app._id %>">
+                                                                                <%= app.handlingUser ? app.handlingUser : '-' %>
                                                                             </td>
                                                                             <td>
                                                                                 <%= app.mob %>
@@ -132,6 +136,21 @@
                                                                                         <i class="fa-brands fa-whatsapp" style="color:white; font-size: 15px;"></i>
                                                                                     </a>
                                                                                     <% } %>
+                                                                                    <!-- Change Handled By Dropdown Action Button -->
+                                                                                    <div class="dropdown d-inline-block">
+                                                                                        <button class="btn btn-sm btn-info dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Assign Handler">
+                                                                                            <i class="fa-solid fa-user-check"></i>
+                                                                                        </button>
+                                                                                        <ul class="dropdown-menu shadow">
+                                                                                            <li><h6 class="dropdown-header">Handled By</h6></li>
+                                                                                            <li>
+                                                                                                <a class="dropdown-item change-handling-user-btn fw-semibold" href="javascript:void(0)" data-id="<%= app._id %>" data-user="Priyanka Singh">Priyanka Singh</a>
+                                                                                            </li>
+                                                                                            <li>
+                                                                                                <a class="dropdown-item change-handling-user-btn fw-semibold" href="javascript:void(0)" data-id="<%= app._id %>" data-user="Renu">Renu</a>
+                                                                                            </li>
+                                                                                        </ul>
+                                                                                    </div>
                                                                                     <!-- Change Status Dropdown Action Button -->
                                                                                     <div class="dropdown d-inline-block">
                                                                                         <button class="btn btn-sm btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Change Status">
@@ -1027,6 +1046,27 @@
                         }
                     });
                 })
+
+                $(document).on('click', '.change-handling-user-btn', function (e) {
+                    e.preventDefault();
+                    const id = $(this).data('id');
+                    const handlingUser = $(this).data('user');
+                    fetch(`/applications/rojgaar/update-handling-user/${id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ handlingUser })
+                    })
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.success) {
+                            $(`#hu-${id}`).text(handlingUser);
+                            Swal.fire({ icon: 'success', title: 'Assigned!', text: `Assigned to ${handlingUser}`, timer: 1200, showConfirmButton: false });
+                        } else {
+                            Swal.fire('Error', data.message || 'Failed to update', 'error');
+                        }
+                    })
+                    .catch(err => console.error(err));
+                });
 
                 var handleNavigation = function () {
                     $(".nav-control").on('click', function () {

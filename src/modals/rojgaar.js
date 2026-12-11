@@ -71,6 +71,10 @@ const userApplySchema = new Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: "User"
     },
+    handlingUser: {
+        type: String,
+        default: ""
+    },
     createdAt: {
         type: Date,
         default: Date.now,

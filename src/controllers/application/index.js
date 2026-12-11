@@ -593,6 +593,19 @@ router.get('/applied', async (req, res) => {
 });
 
 // GET all applications
+router.put('/rojgaar/update-handling-user/:id', async (req, res) => {
+  try {
+    const { handlingUser } = req.body;
+    await rojgaar.findByIdAndUpdate(req.params.id, {
+      $set: { handlingUser: String(handlingUser || '').trim() }
+    });
+    res.json({ success: true, message: 'Assigned user updated successfully' });
+  } catch (err) {
+    console.error('Error updating rojgaar handlingUser:', err);
+    res.json({ success: false, message: err.message });
+  }
+});
+
 router.get('/rojgaar/applied', async (req, res) => {
   if (req.session.userId) {
     try {
