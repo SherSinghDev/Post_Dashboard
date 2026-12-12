@@ -723,14 +723,6 @@
                 return false;
             }
 
-            const submitBtn = form.querySelector('button[type="submit"]');
-            if (submitBtn && submitBtn.disabled) return;
-            const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
-            if (submitBtn) {
-                submitBtn.disabled = true;
-                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Submitting...';
-            }
-
             try {
                 const response = await fetch('/applications/check-transaction-id', {
                     method: 'POST',
@@ -778,14 +770,6 @@
                 return true;
             }
 
-            const submitBtn = form.querySelector('button[type="submit"]');
-            if (submitBtn && submitBtn.disabled) return;
-            const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
-            if (submitBtn) {
-                submitBtn.disabled = true;
-                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Submitting...';
-            }
-
             try {
                 const response = await fetch('/applications/check-email', {
                     method: 'POST',
@@ -827,15 +811,7 @@
             const type = $('input[name="type"]').val();
             
             if (type === 'stockorder' && position === 'District Head' && assignedDistrict) {
-                const submitBtn = form.querySelector('button[type="submit"]');
-            if (submitBtn && submitBtn.disabled) return;
-            const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
-            if (submitBtn) {
-                submitBtn.disabled = true;
-                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Submitting...';
-            }
-
-            try {
+                try {
                     const response = await fetch('/applications/check-district-head', {
                         method: 'POST',
                         headers: {
