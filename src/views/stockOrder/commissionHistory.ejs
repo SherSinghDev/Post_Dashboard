@@ -307,7 +307,7 @@
                             <div class="d-flex align-items-center justify-content-between">
                                 <div>
                                     <h4 class="mb-1 fw-bold" style="color:#0f172a;">Commission History</h4>
-                                    <% const isSingleOrder = user && user.type === 'singleorder'; %>
+                                    <% const isSingleOrder = user && (user.type === 'singleorder' || user.role === 'stock_operator'); %>
                                     <p class="mb-0 text-muted" style="font-size:13.5px;">
                                         <%= isSingleOrder ? 'Track all commissions earned from delivered Single Order patient referrals' : 'Track all commissions earned from your 5 Steps Economics Help' %>
                                     </p>
