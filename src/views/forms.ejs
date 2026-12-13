@@ -342,6 +342,14 @@
                                                                                                     </ul>
                                                                                                 </div>
                                                                                                 <% } %>
+                                                                                                <% if (app.otherStatus && app.otherStatus.trackingIdStatus && String(app.otherStatus.trackingIdStatus).trim() !== '') { %>
+                                                                                                <a href="javascript:void(0)"
+                                                                                                    data-awb="<%= app.otherStatus.trackingIdStatus %>"
+                                                                                                    class="btn btn-sm btn-primary live-track-btn"
+                                                                                                    title="Live Tracking">
+                                                                                                    <i class="fa-solid fa-location-dot me-1"></i>Live Tracking
+                                                                                                </a>
+                                                                                                <% } %>
                                                                                             </td>
                                                                                         </tr>
                                                                                         <% }) %>
@@ -1662,6 +1670,99 @@
                     .catch(err => console.log(err));
                 });
 
+                $(document).on('click', '.live-track-btn', function (e) {
+                    e.preventDefault();
+                    const awb = $(this).attr('data-awb');
+                    if (!awb) return;
+
+                    $('#liveTrackingModalBody').html(`
+                        <div class="text-center py-4">
+                            <div class="spinner-border text-primary" role="status"></div>
+                            <p class="mt-2 mb-0 text-muted">Fetching live tracking for <strong>${awb}</strong>...</p>
+                        </div>
+                    `);
+                    $('#liveTrackingModal').modal('show');
+
+                    fetch(`/patientorder/details/${encodeURIComponent(awb)}`)
+                        .then(res => res.json())
+                        .then(data => {
+                            if (!data.success || !data.result) {
+                                $('#liveTrackingModalBody').html(`<div class="alert alert-warning mb-0">${data.message || 'Tracking details not found.'}</div>`);
+                                return;
+                            }
+                            const app = data.result;
+                            const track = app.track || {};
+                            const awbDisplay = track.waybill || track.summary?.waybill || app.awb_number || awb;
+                            const statusDisplay = track.currentStatus || track[0]?.action || app.orderStatus || 'N/A';
+                            const refDisplay = track.reference || track.summary?.orderid || app.orderId || 'N/A';
+
+                            let scansHtml = '';
+                            if (app.provider === 'speedbox' || Array.isArray(track.trackingdata)) {
+                                const scans = Array.isArray(track.trackingdata) ? track.trackingdata : [];
+                                if (scans.length > 0) {
+                                    scansHtml = scans.slice().reverse().map(s => `
+                                        <div class="border-start border-3 border-primary ps-3 pb-3 mb-2">
+                                            <div class="fw-bold">${s.Status || 'Update'}</div>
+                                            ${s.Remark ? `<div class="small text-muted">${s.Remark}</div>` : ''}
+                                            <div class="small"><i class="fa-solid fa-location-dot text-info me-1"></i>${s.Location || 'N/A'}</div>
+                                            <div class="small text-primary">${s.DateandTime || ''}</div>
+                                        </div>
+                                    `).join('');
+                                } else {
+                                    scansHtml = '<p class="text-muted mb-0">No tracking scans available yet.</p>';
+                                }
+                            } else if (Array.isArray(track.order_history) && track.order_history.length > 0) {
+                                scansHtml = track.order_history.map(h => `
+                                    <div class="border-start border-3 border-primary ps-3 pb-3 mb-2">
+                                        <div class="fw-bold">${h.orderStatusEnum || ''} - ${h.orderStatusDescription || ''}</div>
+                                        ${h.remark ? `<div class="small text-muted">${h.remark}</div>` : ''}
+                                        <div class="small">${h.currentLocation || 'N/A'}</div>
+                                        <div class="small text-primary">${h.creationDate ? new Date(h.creationDate).toLocaleString('en-IN') : ''}</div>
+                                    </div>
+                                `).join('');
+                            } else if (Array.isArray(track) && track.length > 0) {
+                                scansHtml = track.map(h => `
+                                    <div class="border-start border-3 border-primary ps-3 pb-3 mb-2">
+                                        <div class="fw-bold">${h.status_description || h.action || ''}</div>
+                                        <div class="small">${h.location || 'N/A'}</div>
+                                        <div class="small text-primary">${h.date_time || ''}</div>
+                                    </div>
+                                `).join('');
+                            } else {
+                                scansHtml = '<p class="text-muted mb-0">No tracking scans available yet.</p>';
+                            }
+
+                            $('#liveTrackingModalBody').html(`
+                                <div class="row g-2 mb-3">
+                                    <div class="col-md-4">
+                                        <div class="p-2 border rounded text-center">
+                                            <small class="text-muted d-block">AWB Number</small>
+                                            <strong>${awbDisplay}</strong>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="p-2 border rounded text-center">
+                                            <small class="text-muted d-block">Order Reference</small>
+                                            <strong>${refDisplay}</strong>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="p-2 border rounded text-center">
+                                            <small class="text-muted d-block">Current Status</small>
+                                            <span class="badge bg-primary">${statusDisplay}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <h6 class="fw-bold mb-3">Tracking Timeline</h6>
+                                <div style="max-height: 360px; overflow-y: auto;">${scansHtml}</div>
+                            `);
+                        })
+                        .catch(err => {
+                            console.error(err);
+                            $('#liveTrackingModalBody').html('<div class="alert alert-danger mb-0">Failed to load live tracking.</div>');
+                        });
+                });
+
                 // track btn
                 $(document).on('click', ".track-btn", function () {
                     let id = $(this).attr('data-id')
@@ -1715,6 +1816,21 @@
                     }
                 });
             </script>
-    </body>
+        <!-- Live Tracking Modal -->
+    <div class="modal fade" id="liveTrackingModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold"><i class="fa-solid fa-location-dot me-2 text-primary"></i>Live Courier Tracking</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="liveTrackingModalBody"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
 
 </html>
