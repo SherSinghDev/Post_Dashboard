@@ -42,7 +42,8 @@ async function getSingleOrderDescendantNetwork(currentUser) {
         // Stock Operator / Admin acts as Overall Manager viewing all Single Order users and downlines
         const allSingleOrderUsers = await Users.find({
             type: { $regex: new RegExp("^singleorder$", "i") },
-            _id: { $ne: currentUser._id }
+            _id: { $ne: currentUser._id },
+            isSuspended: { $ne: true }
         }).populate('parentUser', 'name position userId').lean();
 
         // Map to quickly find parent info
@@ -111,6 +112,7 @@ async function getSingleOrderDescendantNetwork(currentUser) {
         let currentLevelUsers = await Users.find({
             _id: { $ne: currentUser._id },
             type: { $regex: new RegExp("^singleorder$", "i") },
+            isSuspended: { $ne: true },
             $or: l1Conditions
         }).lean();
 
@@ -155,6 +157,7 @@ async function getSingleOrderDescendantNetwork(currentUser) {
             let rawNextDocs = await Users.find({
                 _id: { $nin: unvisitedFilter },
                 type: { $regex: new RegExp("^singleorder$", "i") },
+                isSuspended: { $ne: true },
                 $or: nextConditions
             }).lean();
 

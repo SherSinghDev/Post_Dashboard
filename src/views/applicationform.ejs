@@ -927,9 +927,17 @@
                 return;
             }
 
+            const btn = this;
+            if (btn.disabled) return;
+            const origBtnHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Submitting...';
+
             // 🔹 Check Transaction ID (required for online payments & must be unique)
             const isTxnValid = await checkTransactionIdAvailability(true);
             if (!isTxnValid) {
+                btn.disabled = false;
+                btn.innerHTML = origBtnHtml;
                 $('#transactionIdInput').focus();
                 return;
             }
@@ -937,6 +945,8 @@
             // 🔹 Check email uniqueness before submitting
             const isEmailAvailable = await checkEmailAvailability(true);
             if (!isEmailAvailable) {
+                btn.disabled = false;
+                btn.innerHTML = origBtnHtml;
                 $('input[name="email"]').focus();
                 return;
             }

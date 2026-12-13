@@ -805,7 +805,7 @@ router.get('/team/children/:id', async (req, res) => {
             return res.status(404).json({ success: false, message: "User not found" });
         }
 
-        const directChildren = await Users.find({ parentUser: targetUser._id })
+        const directChildren = await Users.find({ parentUser: targetUser._id, isSuspended: { $ne: true } })
             .select('_id name userId position state district block mobile createdAt')
             .sort({ createdAt: -1 })
             .lean();
