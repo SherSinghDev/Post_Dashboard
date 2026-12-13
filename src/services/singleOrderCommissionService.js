@@ -167,6 +167,17 @@ async function distributeSingleOrderCommission(patientFormId) {
             currentChild = parent;
         }
 
+        // Credit ₹10 commission to all stock_operator users
+        const stockOperators = await Users.find({ role: 'stock_operator' });
+        for (const op of stockOperators) {
+            await creditUser(op, {
+                tier: 'stock_operator',
+                label: 'Stock Operator',
+                rate: 10,
+                level: 5
+            });
+        }
+
         console.log(`[SingleOrderCommission] Distributed commission for patient ${patient.registerNo} (${patient._id})`);
     } catch (err) {
         console.error('[SingleOrderCommission] Error distributing commission:', err);

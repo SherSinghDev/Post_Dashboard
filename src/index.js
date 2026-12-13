@@ -67,6 +67,45 @@ app.use('/teleconsult', teleconsultRouter)
 app.use('/store', storeRouter)
 app.use('/education', educationRouter)
 app.use('/dropshipping', dropshippingRouter)
+
+// SpeedBox Tracking Webhook (Push API)
+app.post('/speedbox-webhook', async (req, res) => {
+  try {
+    console.log('=== SPEEDBOX WEBHOOK ===', JSON.stringify(req.body));
+    const awb = req.body.awbNumber ? String(req.body.awbNumber).trim() : '';
+    const newStatus = String(req.body.status || req.body.statusDescription || '').trim();
+
+    if (!awb || !newStatus) {
+      return res.status(200).json({ status: false, message: 'Missing awbNumber or status' });
+    }
+
+    const order = await patientOrder.findOneAndUpdate(
+      { awb_number: awb },
+      { $set: { orderStatus: newStatus } },
+      { new: true }
+    );
+
+    const patientQuery = order && order.patientId
+      ? { $or: [{ _id: order.patientId }, { 'otherStatus.trackingIdStatus': awb }] }
+      : { 'otherStatus.trackingIdStatus': awb };
+
+    const updatedPatient = await patientForm.findOneAndUpdate(
+      patientQuery,
+      { $set: { 'otherStatus.deliveryStatus': newStatus } },
+      { new: true }
+    );
+
+    if (/^delivered$/i.test(newStatus) && (updatedPatient?._id || order?.patientId)) {
+      const { distributeSingleOrderCommission } = require('./services/singleOrderCommissionService');
+      await distributeSingleOrderCommission(updatedPatient?._id || order.patientId);
+    }
+
+    return res.status(200).json({ status: true, message: 'Webhook processed' });
+  } catch (err) {
+    console.error('SpeedBox webhook error:', err);
+    return res.status(200).json({ status: false, message: err.message });
+  }
+});
 app.get('/id', (req, res) => {
   res.render('idcard')
 })

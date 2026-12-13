@@ -497,7 +497,7 @@
                                 </li>
                             <% } %>
 
-                            <% if(user.type=='stockorder' || user.type=='singleorder' ) { %>
+                            <% if(user.type=='stockorder' || user.type=='singleorder' || user.role=='stock_operator' ) { %>
                                 <!-- Commission History -->
                                 <li>
                                     <a href="/stock/commissionhistory" aria-expanded="false">
