@@ -762,7 +762,9 @@ router.get('/team', async (req, res) => {
         }
 
         const { getSingleOrderDescendantNetwork } = require('../../services/singleOrderNetworkService');
+        const { syncSpeedboxDeliveryStatuses } = require('../../services/speedboxSyncService');
         const networkData = await getSingleOrderDescendantNetwork(user);
+        await syncSpeedboxDeliveryStatuses(networkData.patients);
 
         res.render('singleOrder/team', {
             user,

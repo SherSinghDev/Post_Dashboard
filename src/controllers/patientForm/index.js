@@ -4,6 +4,7 @@ const multer = require('multer');
 let Users = require('../../modals/users');
 let Orders = require('../../modals/orders');
 const PatientForm = require('../../modals/patientForm');
+const { syncSpeedboxDeliveryStatuses } = require('../../services/speedboxSyncService');
 const { getNextSequentialFormType } = require('../../modals/systemSetting');
 const { sendToSuperfone } = require('../../services/superfoneWebhook');
 
@@ -290,6 +291,7 @@ router.get('/patients', async (req, res) => {
         }
       ]);
       console.log(result[0]);
+      await syncSpeedboxDeliveryStatuses(result);
       res.render('forms', { applications: result, page: "Patient Form Data", user, createOrder , selectedDate: dateQuery });
     } catch (error) {
       console.log(error);
@@ -435,6 +437,7 @@ router.get('/varifiedpatients', async (req, res) => {
 
 
       // console.log(result);
+      await syncSpeedboxDeliveryStatuses(result);
       res.render('forms', { applications: result, page: "Patient Form Data", user, createOrder , selectedDate: dateQuery });
     } catch (error) {
       console.log(error);
@@ -559,6 +562,7 @@ router.get('/notinterestedpatients', async (req, res) => {
 
 
       // console.log(result);
+      await syncSpeedboxDeliveryStatuses(result);
       res.render('forms', { applications: result, page: "Not Interested Patient Data", user, createOrder, notInterested: true , selectedDate: dateQuery });
     } catch (error) {
       console.log(error);
@@ -914,6 +918,7 @@ router.get('/pendingpatients', async (req, res) => {
 
 
       // console.log(result);
+      await syncSpeedboxDeliveryStatuses(result);
       res.render('forms', { applications: result, page: "Pending Patient Data", user, createOrder , selectedDate: dateQuery });
     } catch (error) {
       console.log(error);
@@ -1105,6 +1110,7 @@ router.get('/orders', async (req, res) => {
 
 
       // console.log(result);
+      await syncSpeedboxDeliveryStatuses(result);
       res.render('forms', { applications: result, page: "Patient Form Data", user, createOrder , selectedDate: dateQuery });
     } catch (error) {
       console.log(error);
@@ -1293,6 +1299,7 @@ router.get('/delivered', async (req, res) => {
 
 
       // console.log(result);
+      await syncSpeedboxDeliveryStatuses(result);
       res.render('forms', { applications: result, page: "Patient Form Data", user, createOrder , selectedDate: dateQuery });
     } catch (error) {
       console.log(error);
