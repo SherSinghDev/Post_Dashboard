@@ -140,6 +140,7 @@ const userApplySchema = new Schema({
     mode: {
       type: String,
       enum: [
+        "Cashfree",
         "Bank Transfer Slip",
         "Paytm",
         "Google Pay",
