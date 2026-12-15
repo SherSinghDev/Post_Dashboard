@@ -313,84 +313,42 @@
                                             </button>
                                         </div>
 
-                                        <!-- Hidden Payment Section (Bank Details, UPI QR Scan, Payment Mode & Receipt Upload + Register) -->
+                                        <!-- Cashfree Payment Section & Receipt Upload -->
                                         <div id="paymentSection" style="display: none;">
                                             <hr class="my-4" style="border-top: 2px solid #ea5455; opacity: 1;">
 
-                                            <div class="row g-4 mb-4 align-items-stretch">
-                                                <!-- Bank Details Box (Left) -->
-                                                <div class="col-lg-7 col-md-12">
-                                                    <div class="p-4 h-100 rounded-3 shadow-sm text-white"
-                                                        style="background: linear-gradient(135deg, #0d47a1 0%, #1976d2 50%, #0288d1 100%); min-height: 240px; display: flex; flex-direction: column; justify-content: center;">
-                                                        <h5 class="fw-bold mb-3 text-white border-bottom border-light pb-2"
-                                                            style="letter-spacing: 0.5px;">
-                                                            <i class="fas fa-university me-2"></i>Bank Detail -
-                                                        </h5>
-                                                        <p class="mb-2 fs-15 fw-bold" style="letter-spacing: 0.3px;">
-                                                            CUSTOMER NAME - BINUPUR SEVA RESEARCH FOUNDATION (BSRF)</p>
-                                                        <p class="mb-2 fs-15 fw-bold" style="letter-spacing: 0.3px;">
-                                                            Account number - 120028365298</p>
-                                                        <p class="mb-2 fs-15 fw-bold" style="letter-spacing: 0.3px;">
-                                                            IFSC - CNRB0019448</p>
-                                                        <p class="mb-0 fs-15 fw-bold" style="letter-spacing: 0.3px;">
-                                                            Bank Name - CANARA BANK</p>
-                                                    </div>
-                                                </div>
+                                            <input type="hidden" name="paymentMode" id="paymentMode" value="Cashfree">
+                                            <input type="hidden" name="transactionId" id="transactionIdInput" value="">
 
-                                                <!-- UPI QR Scan Card (Right) -->
-                                                <div class="col-lg-5 col-md-12">
-                                                    <div
-                                                        class="d-flex flex-column align-items-center h-100 justify-content-between">
-                                                        <div class="w-100 text-start mb-2">
-                                                            <span class="fw-bold text-dark fs-16">UPI SCAN:</span>
+                                            <div class="card border-0 shadow-sm mb-4" style="background: linear-gradient(135deg, #0d47a1 0%, #1976d2 100%); color: #fff; border-radius: 14px;">
+                                                <div class="card-body p-4 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+                                                    <div>
+                                                        <h5 class="fw-bold text-white mb-1">
+                                                            <i class="fas fa-shield-alt me-2"></i>Online Payment (Cashfree)
+                                                        </h5>
+                                                        <p class="mb-2 text-white-50 small">Complete your membership payment securely via Cashfree to unlock receipt upload.</p>
+                                                        <div class="d-flex align-items-center gap-3 flex-wrap">
+                                                            <span class="fs-5 fw-bold">Amount: ₹<span id="cf-display-amount">0</span></span>
+                                                            <span>
+                                                                Payment Status:
+                                                                <span id="cf-payment-status" class="badge bg-warning text-dark px-3 py-1">Pending</span>
+                                                            </span>
                                                         </div>
-                                                        <div class="p-2 bg-white rounded-3 shadow-sm border text-center"
-                                                            style="max-width: 250px; width: 100%;">
-                                                            <img src="https://bsrfjjss.in/webimg/qr_04232024122809.jpg"
-                                                                id="upiQrImg" alt="UPI QR Code"
-                                                                class="img-fluid rounded"
-                                                                style="max-height: 220px; object-fit: contain; width: 100%;">
-                                                        </div>
-                                                        <a href="https://bsrfjjss.in/webimg/qr_04232024122809.jpg"
-                                                            download="bsrf_upi_qr.jpg" target="_blank"
-                                                            class="btn btn-primary w-100 mt-2 py-2 fw-bold text-white shadow-sm"
-                                                            style="max-width: 250px; font-size: 14.5px; border-radius: 8px; background-color: #007bff; border-color: #007bff; display: inline-flex; align-items: center; justify-content: center;">
-                                                            <i class="fas fa-download me-2"></i> Download QR
-                                                        </a>
+                                                    </div>
+                                                    <div>
+                                                        <button type="button" id="cashfreePayBtn" class="btn btn-light fw-bold px-4 py-2 text-primary shadow-sm" style="border-radius: 10px; min-width: 190px;">
+                                                            <i class="fas fa-credit-card me-2"></i>Pay Now
+                                                        </button>
                                                     </div>
                                                 </div>
                                             </div>
 
-                                            <hr class="my-4" style="border-top: 2px solid #ea5455; opacity: 1;">
-
-                                            <!-- Payment Mode & Payment Receipt Upload Row -->
-                                            <div class="row g-3 mb-4 align-items-center">
-                                                <div class="col-md-6">
-                                                    <div class="d-flex flex-column flex-sm-row align-items-sm-center">
+                                            <!-- Payment Receipt Upload (Shown ONLY after Cashfree payment is verified) -->
+                                            <div class="row g-3 mb-4 align-items-center" id="receiptSection" style="display: none;">
+                                                <div class="col-md-12">
+                                                    <div class="d-flex flex-column flex-sm-row align-items-sm-center p-3 border rounded-3 bg-light">
                                                         <label class="mb-2 mb-sm-0 me-sm-3 fw-bold text-nowrap"
-                                                            style="min-width: 140px;">
-                                                            Payment Mode <span class="text-danger">*</span>:
-                                                        </label>
-                                                        <select name="paymentMode" id="paymentMode" class="form-select"
-                                                            style="padding-block: 10px;">
-                                                            <option value="">Payment Mode</option>
-                                                            <option value="Bank Transfer Slip">Bank Transfer Slip
-                                                            </option>
-                                                            <option value="Paytm">Paytm</option>
-                                                            <option value="Google Pay">Google Pay</option>
-                                                            <option value="Phonepe">Phonepe</option>
-                                                            <option value="Amazon Pay">Amazon Pay</option>
-                                                            <option value="Cheque">Cheque</option>
-                                                            <option value="Cash">Cash</option>
-                                                            <option value="Other">Other</option>
-                                                        </select>
-                                                    </div>
-                                                </div>
-
-                                                <div class="col-md-6">
-                                                    <div class="d-flex flex-column flex-sm-row align-items-sm-center">
-                                                        <label class="mb-2 mb-sm-0 me-sm-3 fw-bold text-nowrap"
-                                                            style="min-width: 170px;">
+                                                            style="min-width: 190px;">
                                                             Payment Receipt Upload <span class="text-danger">*</span>:
                                                         </label>
                                                         <div class="position-relative">
@@ -411,24 +369,6 @@
                                                             <button type="button"
                                                                 class="btn btn-sm btn-link text-danger p-0 d-block"
                                                                 id="removeReceiptBtn">Remove</button>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            <!-- Transaction ID (Shown for Online Payment Modes) -->
-                                            <div class="row g-3 mb-4" id="transactionIdSection" style="display: none;">
-                                                <div class="col-md-6">
-                                                    <div class="d-flex flex-column flex-sm-row align-items-sm-center">
-                                                        <label class="mb-2 mb-sm-0 me-sm-3 fw-bold text-nowrap"
-                                                            style="min-width: 140px;">
-                                                            Transaction ID <span class="text-danger">*</span>:
-                                                        </label>
-                                                        <div class="w-100">
-                                                            <input type="text" name="transactionId" id="transactionIdInput"
-                                                                class="form-control"
-                                                                placeholder="Enter unique Transaction ID / UTR">
-                                                            <small id="txn-status-msg" class="d-block mt-1"></small>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -914,10 +854,12 @@
             }
 
             // 🔹 Payment Mode & Receipt validation
-            const paymentMode = $('#paymentMode').val();
-            if (!paymentMode) {
-                Swal.fire("Please select a Payment Mode");
-                $('#paymentMode').focus();
+            if (!isCashfreePaid || !$('#transactionIdInput').val()) {
+                Swal.fire({
+                    icon: "error",
+                    title: "Payment Required",
+                    text: "Please complete and verify Cashfree payment before submitting."
+                });
                 return;
             }
 
@@ -932,15 +874,6 @@
             const origBtnHtml = btn.innerHTML;
             btn.disabled = true;
             btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Submitting...';
-
-            // 🔹 Check Transaction ID (required for online payments & must be unique)
-            const isTxnValid = await checkTransactionIdAvailability(true);
-            if (!isTxnValid) {
-                btn.disabled = false;
-                btn.innerHTML = origBtnHtml;
-                $('#transactionIdInput').focus();
-                return;
-            }
 
             // 🔹 Check email uniqueness before submitting
             const isEmailAvailable = await checkEmailAvailability(true);
@@ -957,6 +890,92 @@
 
     </script>
 
+    <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
+    <script>
+        let isCashfreePaid = false;
+
+        $(document).on('change', '#membershipType', function () {
+            const amt = $('#amount').val() || selectedAmount || 0;
+            $('#cf-display-amount').text(amt);
+        });
+
+        $(document).on('click', '#cashfreePayBtn', async function () {
+            const btn = this;
+            if (btn.disabled || isCashfreePaid) return;
+
+            const customerName = $('input[name="name"]').val()?.trim() || 'Applicant';
+            const customerPhone = $('input[name="mobile"]').val()?.trim() || '';
+            const customerEmail = $('input[name="email"]').val()?.trim() || 'applicant@bsrf.com';
+            const amount = Number(selectedAmount || $('#amount').val() || 0);
+
+            if (!customerPhone || customerPhone.replace(/\D/g, '').length !== 10) {
+                Swal.fire({ icon: 'warning', title: 'Mobile Required', text: 'Please enter a valid 10-digit mobile number first.' });
+                return;
+            }
+
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Starting Payment...';
+
+            try {
+                const orderRes = await fetch('/applications/cashfree/create-order', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ amount, customerName, customerPhone, customerEmail })
+                });
+                const orderData = await orderRes.json();
+
+                if (!orderData.success || !orderData.payment_session_id) {
+                    Swal.fire({ icon: 'error', title: 'Payment Error', text: orderData.message || 'Could not initiate Cashfree payment.' });
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                    return;
+                }
+
+                const cashfree = Cashfree({ mode: 'production' });
+                const result = await cashfree.checkout({
+                    paymentSessionId: orderData.payment_session_id,
+                    redirectTarget: '_modal'
+                });
+
+                if (result && result.error) {
+                    Swal.fire({ icon: 'error', title: 'Payment Cancelled', text: result.error.message || 'Payment was not completed.' });
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                    return;
+                }
+
+                // Verify payment on backend
+                const verifyRes = await fetch('/applications/cashfree/verify-order', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ orderId: orderData.order_id })
+                });
+                const verifyData = await verifyRes.json();
+
+                if (verifyData.success && verifyData.paid) {
+                    isCashfreePaid = true;
+                    $('#transactionIdInput').val(verifyData.order_id);
+                    $('#cf-payment-status')
+                        .removeClass('bg-warning text-dark')
+                        .addClass('bg-success text-white')
+                        .html('<i class="fas fa-check-circle me-1"></i>Done');
+                    btn.innerHTML = '<i class="fas fa-check-circle me-2"></i>Payment Done';
+                    $('#receiptSection').slideDown();
+                    Swal.fire({ icon: 'success', title: 'Payment Verified!', text: 'Please upload your payment receipt and submit the form.', timer: 2000, showConfirmButton: false });
+                } else {
+                    Swal.fire({ icon: 'error', title: 'Payment Not Verified', text: verifyData.message || 'Payment could not be verified.' });
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                }
+            } catch (err) {
+                console.error(err);
+                Swal.fire({ icon: 'error', title: 'Error', text: 'Failed to process Cashfree payment.' });
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
+        });
+    </script>
 </body>
 
 </html>

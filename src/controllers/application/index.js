@@ -101,6 +101,108 @@ async function checkTransactionIdAvailability(transactionId) {
 }
 
 // ===== POST ROUTE =====
+// ===== CASHFREE PAYMENT GATEWAY =====
+router.post('/cashfree/create-order', async (req, res) => {
+  try {
+    const appId = process.env.CASHFREE_APP_ID || '';
+    const secretKey = process.env.CASHFREE_SECRET_KEY || '';
+    if (!appId || !secretKey) {
+      return res.status(500).json({ success: false, message: 'Cashfree credentials are not configured.' });
+    }
+
+    const { amount, customerName, customerPhone, customerEmail } = req.body;
+    const mode = String(process.env.CASHFREE_PAYMENT_MODE || 'demo').trim().toLowerCase();
+    const parsedAmount = Number(amount);
+    const chargeAmount = mode === 'production'
+      ? (parsedAmount > 0 ? parsedAmount : 1)
+      : 1;
+
+    const cleanPhone = String(customerPhone || '').replace(/\D/g, '').slice(-10) || '9999999999';
+    const orderId = `BSRF_CF_${Date.now()}`;
+
+    const cfRes = await fetch('https://api.cashfree.com/pg/orders', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-version': '2023-08-01',
+        'x-client-id': appId,
+        'x-client-secret': secretKey
+      },
+      body: JSON.stringify({
+        order_id: orderId,
+        order_amount: chargeAmount,
+        order_currency: 'INR',
+        customer_details: {
+          customer_id: `CUST_${Date.now()}`,
+          customer_name: String(customerName || 'Applicant').trim(),
+          customer_email: String(customerEmail || 'applicant@bsrf.com').trim(),
+          customer_phone: cleanPhone
+        }
+      })
+    });
+
+    const cfData = await cfRes.json();
+    if (!cfRes.ok || !cfData.payment_session_id) {
+      return res.status(400).json({
+        success: false,
+        message: cfData.message || 'Failed to create Cashfree order.',
+        data: cfData
+      });
+    }
+
+    return res.json({
+      success: true,
+      order_id: cfData.order_id,
+      payment_session_id: cfData.payment_session_id,
+      chargeAmount,
+      mode
+    });
+  } catch (err) {
+    console.error('Cashfree create-order error:', err);
+    return res.status(500).json({ success: false, message: 'Error creating Cashfree order.' });
+  }
+});
+
+router.post('/cashfree/verify-order', async (req, res) => {
+  try {
+    const appId = process.env.CASHFREE_APP_ID || '';
+    const secretKey = process.env.CASHFREE_SECRET_KEY || '';
+    const { orderId } = req.body;
+    if (!orderId) {
+      return res.status(400).json({ success: false, paid: false, message: 'Order ID is required.' });
+    }
+
+    const cfRes = await fetch(`https://api.cashfree.com/pg/orders/${encodeURIComponent(orderId)}`, {
+      method: 'GET',
+      headers: {
+        'x-api-version': '2023-08-01',
+        'x-client-id': appId,
+        'x-client-secret': secretKey
+      }
+    });
+
+    const cfData = await cfRes.json();
+    if (cfRes.ok && cfData.order_status === 'PAID') {
+      return res.json({
+        success: true,
+        paid: true,
+        order_id: cfData.order_id,
+        order_amount: cfData.order_amount
+      });
+    }
+
+    return res.json({
+      success: false,
+      paid: false,
+      status: cfData.order_status || 'PENDING',
+      message: `Payment not completed (Status: ${cfData.order_status || 'PENDING'}).`
+    });
+  } catch (err) {
+    console.error('Cashfree verify-order error:', err);
+    return res.status(500).json({ success: false, paid: false, message: 'Error verifying Cashfree payment.' });
+  }
+});
+
 router.post(
   '/apply',
   upload.fields([
