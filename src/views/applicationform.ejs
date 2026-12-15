@@ -219,15 +219,18 @@
                                                 <label class="mb-1"><strong>Membership Type*</strong></label>
                                                 <select name="membershipType" id="membershipType" class="form-select"
                                                     style="padding-block: 11px;">
-                                                    <option value="">Select Membership</option>
-                                                    <option value="₹1 Per Day  Donation - Annual Contribution ₹365">₹1
-                                                        Per Day Donation - Annual Contribution ₹365</option>
-                                                    <option value="District Level Membership - ₹2365">District Level
-                                                        Membership - ₹2365</option>
-                                                    <option value="Block Level Membership - ₹1365">Block Level
-                                                        Membership - ₹1365</option>
-                                                    <option value="Centre Level Membership - ₹865">Centre Level
-                                                        Membership - ₹865</option>
+                                                    <option value="">-- Select Membership --</option>
+                                                    <option value="One Year Membership Donation (₹1 per day = ₹365 per year)">One Year Membership Donation (₹1 per day = ₹365 per year)</option>
+                                                    <option value="Centre Level Lifetime Membership (₹865)">Centre Level Lifetime Membership (₹865)</option>
+                                                    <option value="Block Level Lifetime Membership (₹1,365)">Block Level Lifetime Membership (₹1,365)</option>
+                                                    <option value="District Level Lifetime Membership (₹2,365)">District Level Lifetime Membership (₹2,365)</option>
+                                                    <option value="Mandal Level Lifetime Membership (₹3,365)">Mandal Level Lifetime Membership (₹3,365)</option>
+                                                    <option value="Zone Level Lifetime Membership (₹5,365)">Zone Level Lifetime Membership (₹5,365)</option>
+                                                    <option value="State Level Lifetime Membership (₹11,365)">State Level Lifetime Membership (₹11,365)</option>
+                                                    <option value="National Level Lifetime Membership (₹21,365)">National Level Lifetime Membership (₹21,365)</option>
+                                                    <option value="Employment Service Membership (₹5,365)">Employment Service Membership (₹5,365)</option>
+                                                    <option value="National Employment Service Membership (₹11,365)">National Employment Service Membership (₹11,365)</option>
+                                                    <option value="International / Overseas Employment Service Membership (₹21,365)">International / Overseas Employment Service Membership (₹21,365)</option>
                                                 </select>
                                                 <input type="text" id="amount" class="form-control mt-2" readonly
                                                     placeholder="Amount">
@@ -529,10 +532,17 @@
         })
 
         const plans = {
-            "₹1 Per Day  Donation - Annual Contribution ₹365": 365,
-            "District Level Membership - ₹2365": 2365,
-            "Block Level Membership - ₹1365": 1365,
-            "Centre Level Membership - ₹865": 865,
+            "One Year Membership Donation (₹1 per day = ₹365 per year)": 365,
+            "Centre Level Lifetime Membership (₹865)": 865,
+            "Block Level Lifetime Membership (₹1,365)": 1365,
+            "District Level Lifetime Membership (₹2,365)": 2365,
+            "Mandal Level Lifetime Membership (₹3,365)": 3365,
+            "Zone Level Lifetime Membership (₹5,365)": 5365,
+            "State Level Lifetime Membership (₹11,365)": 11365,
+            "National Level Lifetime Membership (₹21,365)": 21365,
+            "Employment Service Membership (₹5,365)": 5365,
+            "National Employment Service Membership (₹11,365)": 11365,
+            "International / Overseas Employment Service Membership (₹21,365)": 21365
         };
 
         let selectedAmount = 0;
