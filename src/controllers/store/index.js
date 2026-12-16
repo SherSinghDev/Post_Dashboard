@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const mongoose = require('mongoose');
 const multer = require('multer');
 const path = require('path');
 const Product = require('../../modals/product');
@@ -161,6 +162,9 @@ router.get('/admin/orders', isAdmin, (req, res) => {
 // Product Details Page
 router.get('/products/:id', async (req, res) => {
     try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(404).send('Product not found');
+        }
         const product = await Product.findById(req.params.id);
         
         if (!product) {

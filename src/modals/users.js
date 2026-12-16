@@ -206,6 +206,7 @@ const userSchema = new mongoose.Schema({
         mode: {
             type: String,
             enum: [
+                "Cashfree",
                 "Bank Transfer Slip",
                 "Paytm",
                 "Google Pay",
