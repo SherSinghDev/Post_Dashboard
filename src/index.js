@@ -52,6 +52,20 @@ app.set('views', './src/views')
 app.get('/home', (req, res) => {
     res.render('home')
 })
+app.get('/contact', (req, res) => {
+    res.render('contact')
+})
+app.post('/contact', (req, res) => {
+    const { name, email, mobile, subject, message } = req.body;
+    if (!name || !email || !mobile || !subject || !message) {
+        return res.status(400).json({ success: false, message: 'All fields are required.' });
+    }
+    console.log('=== CONTACT US INQUIRY ===', { name, email, mobile, subject });
+    return res.json({
+        success: true,
+        message: 'Thank you for contacting Binupur Seva Research Foundation. We have received your inquiry.'
+    });
+})
 app.use('/patients', patientRouter)
 app.use('/', dashboardRouter)
 app.use('/auth', authRouter)

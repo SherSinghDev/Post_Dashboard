@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Contact Us - Binupur Seva Research Foundation">
+    <title>Contact Us | Binupur Seva Research Foundation</title>
+    <link rel="shortcut icon" type="image/png" href="/images/logo/logo.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class' }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/sweetalert2/11.23.0/sweetalert2.min.css">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 dark:bg-slate-900 text-gray-800 dark:text-slate-100 min-h-screen">
+    <%- include('globals/public_navbar') %>
+
+    <main class="max-w-6xl mx-auto px-4 pt-28 pb-16">
+        <div class="text-center mb-10">
+            <span class="inline-block py-1 px-3 rounded-full bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400 font-bold tracking-wider uppercase text-xs mb-3">
+                Get In Touch
+            </span>
+            <h1 class="text-3xl md:text-5xl font-extrabold text-gray-900 dark:text-white">Contact Us</h1>
+            <p class="text-gray-600 dark:text-slate-400 mt-2 text-sm md:text-base">
+                Legal Entity Name: <strong class="text-gray-900 dark:text-white">Binupur Seva Research Foundation</strong>
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Contact & Office Details -->
+            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-gray-200 dark:border-slate-700 shadow-sm p-6 md:p-8 flex flex-col justify-between">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">
+                        <i class="fa-solid fa-building-ngo text-indigo-500 me-2"></i>Binupur Seva Research Foundation
+                    </h2>
+
+                    <div class="space-y-5 text-sm md:text-base">
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center flex-shrink-0">
+                                <i class="fa-solid fa-building"></i>
+                            </div>
+                            <div>
+                                <p class="font-bold text-gray-900 dark:text-white">Registered Office</p>
+                                <p class="text-gray-600 dark:text-slate-300">Plot 2B, E Panchsheel Colony Chipyana Buzurg Gaziabad Uttar Pradesh 201009</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center flex-shrink-0">
+                                <i class="fa-solid fa-city"></i>
+                            </div>
+                            <div>
+                                <p class="font-bold text-gray-900 dark:text-white">Head Office</p>
+                                <p class="text-gray-600 dark:text-slate-300">O-419 Four floor Gaur City Centre Char Murti Greater Noida Uttar Pradesh 201318</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center flex-shrink-0">
+                                <i class="fa-solid fa-envelope"></i>
+                            </div>
+                            <div>
+                                <p class="font-bold text-gray-900 dark:text-white">Email ID</p>
+                                <a href="mailto:bsrfngo@gmail.com" class="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">bsrfngo@gmail.com</a>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center flex-shrink-0">
+                                <i class="fa-solid fa-phone-volume"></i>
+                            </div>
+                            <div>
+                                <p class="font-bold text-gray-900 dark:text-white">Toll Free Number</p>
+                                <a href="tel:9403893297" class="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">9403893297</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contact Form -->
+            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-gray-200 dark:border-slate-700 shadow-sm p-6 md:p-8">
+                <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-2">Send Us a Message</h2>
+                <p class="text-sm text-gray-600 dark:text-slate-400 mb-6">Have a question about our memberships, healthcare, or welfare programs? Write to us below.</p>
+
+                <form id="contact-us-form" class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Full Name *</label>
+                            <input type="text" name="name" required placeholder="Enter your name"
+                                class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Mobile Number *</label>
+                            <input type="tel" name="mobile" required maxlength="10" placeholder="10-digit mobile"
+                                class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Email ID *</label>
+                        <input type="email" name="email" required placeholder="you@example.com"
+                            class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Subject *</label>
+                        <input type="text" name="subject" required placeholder="How can we help you?"
+                            class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Message *</label>
+                        <textarea name="message" rows="4" required placeholder="Write your message..."
+                            class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                    </div>
+
+                    <button type="submit" id="contact-submit-btn"
+                        class="w-full py-3 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition-all shadow-md">
+                        <i class="fa-solid fa-paper-plane me-2"></i>Submit Message
+                    </button>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert2/11.23.0/sweetalert2.min.js"></script>
+    <script>
+        document.getElementById('contact-us-form').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const form = e.target;
+            const btn = document.getElementById('contact-submit-btn');
+            const orig = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = 'Sending...';
+
+            try {
+                const res = await fetch('/contact', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: form.name.value.trim(),
+                        mobile: form.mobile.value.trim(),
+                        email: form.email.value.trim(),
+                        subject: form.subject.value.trim(),
+                        message: form.message.value.trim()
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Message Sent!',
+                        text: data.message || 'Thank you for contacting Binupur Seva Research Foundation. Our team will reach out shortly.'
+                    });
+                    form.reset();
+                } else {
+                    Swal.fire('Error', data.message || 'Could not send message.', 'error');
+                }
+            } catch (err) {
+                Swal.fire('Error', 'Network error. Please try again.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = orig;
+            }
+        });
+    </script>
+</body>
+
+</html>
