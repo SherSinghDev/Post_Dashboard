@@ -18,7 +18,7 @@
     <meta name="format-detection" content="telephone=no">
 
     <!-- PAGE TITLE HERE -->
-    <title>BSRF Parcel Mangament System</title>
+    <title>Binupur Seva Research Foundation</title>
     <!-- FAVICONS ICON -->
     <link rel="shortcut icon" type="image/png" href="/images/logo/logo.png">
 
@@ -109,11 +109,32 @@
 
                 <p class="sno">S. No. - <%= user.userId %></p></p>
 
-                <% let amount; %>
-                    <% if(user.membershipType=='₹1 Per Day  Donation - Annual Contribution ₹365') amount = '(three hundred and sixty five Rupees)' %>
-                    <% if(user.membershipType=='District Level Membership - ₹2365') amount = '(two thousand three hundred and sixty five Rupees)' %>
-                    <% if(user.membershipType=='Block Level Membership - ₹1365') amount = '(one thousand three hundred and sixty five Rupees)' %>
-                    <% if(user.membershipType=='Centre Level Membership - ₹865') amount = '(eight hundred and sixty five Rupees)' %>
+                <%
+                    const membershipAmountMap = {
+                        '₹1 Per Day  Donation - Annual Contribution ₹365': { rupee: 365, words: '(three hundred and sixty five Rupees)' },
+                        'One Year Membership Donation (₹1 per day = ₹365 per year)': { rupee: 365, words: '(three hundred and sixty five Rupees)' },
+                        'Centre Level Membership - ₹865': { rupee: 865, words: '(eight hundred and sixty five Rupees)' },
+                        'Centre Level Lifetime Membership (₹865)': { rupee: 865, words: '(eight hundred and sixty five Rupees)' },
+                        'Block Level Membership - ₹1365': { rupee: 1365, words: '(one thousand three hundred and sixty five Rupees)' },
+                        'Block Level Lifetime Membership (₹1,365)': { rupee: 1365, words: '(one thousand three hundred and sixty five Rupees)' },
+                        'District Level Membership - ₹2365': { rupee: 2365, words: '(two thousand three hundred and sixty five Rupees)' },
+                        'District Level Lifetime Membership (₹2,365)': { rupee: 2365, words: '(two thousand three hundred and sixty five Rupees)' },
+                        'Mandal Level Lifetime Membership (₹3,365)': { rupee: 3365, words: '(three thousand three hundred and sixty five Rupees)' },
+                        'Zone Level Lifetime Membership (₹5,365)': { rupee: 5365, words: '(five thousand three hundred and sixty five Rupees)' },
+                        'Employment Service Membership (₹5,365)': { rupee: 5365, words: '(five thousand three hundred and sixty five Rupees)' },
+                        'State Level Lifetime Membership (₹11,365)': { rupee: 11365, words: '(eleven thousand three hundred and sixty five Rupees)' },
+                        'National Employment Service Membership (₹11,365)': { rupee: 11365, words: '(eleven thousand three hundred and sixty five Rupees)' },
+                        'National Level Lifetime Membership (₹21,365)': { rupee: 21365, words: '(twenty one thousand three hundred and sixty five Rupees)' },
+                        'International / Overseas Employment Service Membership (₹21,365)': { rupee: 21365, words: '(twenty one thousand three hundred and sixty five Rupees)' }
+                    };
+                    const matchedPlan = membershipAmountMap[user.membershipType] || null;
+                    let rupee = matchedPlan ? matchedPlan.rupee : '';
+                    if (!rupee && user.membershipType) {
+                        const m = String(user.membershipType).match(/₹\s*([\d,]+)/);
+                        if (m) rupee = m[1].replace(/,/g, '');
+                    }
+                    let amount = matchedPlan ? matchedPlan.words : '';
+                %>
 
                 <div class="detail">
                     <% let date = new Date() %>
@@ -123,11 +144,6 @@
                 </div>
 
                 <div class="amount">
-                    <% let rupee; %>
-                    <% if(user.membershipType=='₹1 Per Day  Donation - Annual Contribution ₹365') rupee = 365 %>
-                    <% if(user.membershipType=='District Level Membership - ₹2365') rupee = 2365 %>
-                    <% if(user.membershipType=='Block Level Membership - ₹1365') rupee = 1365 %>
-                    <% if(user.membershipType=='Centre Level Membership - ₹865') rupee = 865 %>
                     <p>Donation Amount : ₹<%-rupee%>/-</p>
                 </div>
 
