@@ -54,7 +54,7 @@ router.get('/', async (req, res) => {
             return res.redirect('/auth/login');
         }
 
-        if (user.role === 'rojgaar_admin') {
+        if (user.role === 'rojgaar_admin' || user.role === 'rojgaar_worker') {
             return res.redirect('/applications/rojgaar/applied');
         }
         if (user.role === 'dropshipping_admin') {

@@ -709,14 +709,165 @@ router.put('/rojgaar/update-handling-user/:id', async (req, res) => {
   }
 });
 
-router.get('/rojgaar/notes', async (req, res) => {
+// ===== ROJGAAR WORKER MANAGEMENT (Rojgaar Admin & Admin) =====
+router.get('/rojgaar/workers', async (req, res) => {
   if (!req.session.userId) return res.redirect('/auth/login');
   try {
     const user = await Users.findOne({ _id: req.session.userId });
     if (!user || (user.role !== 'rojgaar_admin' && user.role !== 'Admin')) {
       return res.redirect('/auth/login');
     }
-    const notesList = await AdminNote.find({ panel: 'rojgaar' }).sort({ createdAt: -1 }).lean();
+
+    const workers = await Users.find({ role: 'rojgaar_worker' }).sort({ createdAt: -1 }).lean();
+    const assignedAgg = await rojgaar.aggregate([
+      { $match: { assignedTo: { $ne: null } } },
+      { $group: { _id: '$assignedTo', total: { $sum: 1 }, pending: { $sum: { $cond: [{ $in: ['$approveStatus', ['Pending', 'pending', null]] }, 1, 0] } } } }
+    ]);
+    const countMap = {};
+    assignedAgg.forEach(a => { countMap[String(a._id)] = { total: a.total, pending: a.pending }; });
+
+    const enrichedWorkers = workers.map(w => ({
+      ...w,
+      assignedTotal: countMap[String(w._id)] ? countMap[String(w._id)].total : 0,
+      assignedPending: countMap[String(w._id)] ? countMap[String(w._id)].pending : 0
+    }));
+
+    const unassignedPendingCount = await rojgaar.countDocuments({
+      assignedTo: null,
+      approveStatus: { $in: ['Pending', 'pending', null] }
+    });
+
+    res.render('rojgaarWorkers', {
+      user,
+      workers: enrichedWorkers,
+      unassignedPendingCount,
+      page: 'Rojgaar Worker Management'
+    });
+  } catch (err) {
+    console.error('Error loading rojgaar workers:', err);
+    res.status(500).send('Error loading Rojgaar Worker Management');
+  }
+});
+
+router.post('/rojgaar/workers', async (req, res) => {
+  if (!req.session.userId) return res.status(401).json({ success: false, message: 'Unauthorized' });
+  try {
+    const adminUser = await Users.findOne({ _id: req.session.userId });
+    if (!adminUser || (adminUser.role !== 'rojgaar_admin' && adminUser.role !== 'Admin')) {
+      return res.status(403).json({ success: false, message: 'Forbidden' });
+    }
+
+    const { name, email, mobile, password } = req.body;
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!name || !cleanEmail || !password) {
+      return res.status(400).json({ success: false, message: 'Name, Email, and Password are required.' });
+    }
+
+    const existing = await Users.findOne({ email: cleanEmail });
+    if (existing) {
+      return res.status(400).json({ success: false, message: 'An account with this email already exists.' });
+    }
+
+    const hashedPassword = await bcrypt.hash(String(password), 10);
+    const worker = await Users.create({
+      name: String(name).trim(),
+      email: cleanEmail,
+      mobile: String(mobile || '').trim(),
+      password: hashedPassword,
+      role: 'rojgaar_worker',
+      userId: `RW-${Date.now().toString().slice(-6)}`
+    });
+
+    res.json({ success: true, message: 'Rojgaar Worker created successfully!', data: worker });
+  } catch (err) {
+    console.error('Error creating rojgaar worker:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.delete('/rojgaar/workers/:id', async (req, res) => {
+  if (!req.session.userId) return res.status(401).json({ success: false, message: 'Unauthorized' });
+  try {
+    const adminUser = await Users.findOne({ _id: req.session.userId });
+    if (!adminUser || (adminUser.role !== 'rojgaar_admin' && adminUser.role !== 'Admin')) {
+      return res.status(403).json({ success: false, message: 'Forbidden' });
+    }
+    await Users.findOneAndDelete({ _id: req.params.id, role: 'rojgaar_worker' });
+    res.json({ success: true, message: 'Worker deleted successfully.' });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.post('/rojgaar/workers/:id/assign', async (req, res) => {
+  if (!req.session.userId) return res.status(401).json({ success: false, message: 'Unauthorized' });
+  try {
+    const adminUser = await Users.findOne({ _id: req.session.userId });
+    if (!adminUser || (adminUser.role !== 'rojgaar_admin' && adminUser.role !== 'Admin')) {
+      return res.status(403).json({ success: false, message: 'Forbidden' });
+    }
+
+    const worker = await Users.findOne({ _id: req.params.id, role: 'rojgaar_worker' });
+    if (!worker) {
+      return res.status(404).json({ success: false, message: 'Rojgaar Worker not found.' });
+    }
+
+    const count = parseInt(req.body.count, 10);
+    if (!count || count <= 0) {
+      return res.status(400).json({ success: false, message: 'Please enter a valid number greater than 0.' });
+    }
+
+    const unassignedForms = await rojgaar.find({
+      assignedTo: null,
+      approveStatus: { $in: ['Pending', 'pending', null] }
+    })
+      .sort({ createdAt: -1 })
+      .limit(count)
+      .select('_id')
+      .lean();
+
+    if (unassignedForms.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'No unassigned pending Rojgaar forms available to assign.'
+      });
+    }
+
+    const ids = unassignedForms.map(f => f._id);
+    await rojgaar.updateMany(
+      { _id: { $in: ids } },
+      {
+        $set: {
+          assignedTo: worker._id,
+          assignedToName: worker.name,
+          handlingUser: worker.name
+        }
+      }
+    );
+
+    res.json({
+      success: true,
+      assignedCount: ids.length,
+      message: `${ids.length} latest pending Rojgaar form(s) assigned to ${worker.name}.`
+    });
+  } catch (err) {
+    console.error('Error assigning rojgaar data:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.get('/rojgaar/notes', async (req, res) => {
+  if (!req.session.userId) return res.redirect('/auth/login');
+  try {
+    const user = await Users.findOne({ _id: req.session.userId });
+    if (!user || !['rojgaar_admin', 'rojgaar_worker', 'Admin'].includes(user.role)) {
+      return res.redirect('/auth/login');
+    }
+    const notesQuery = { panel: 'rojgaar' };
+    if (user.role === 'rojgaar_worker') {
+      notesQuery.createdBy = user._id;
+    }
+    const notesList = await AdminNote.find(notesQuery).sort({ createdAt: -1 }).lean();
     res.render('notes', {
       user,
       panel: 'rojgaar',
@@ -734,7 +885,7 @@ router.post('/rojgaar/notes', async (req, res) => {
   if (!req.session.userId) return res.status(401).json({ success: false, message: 'Unauthorized' });
   try {
     const user = await Users.findOne({ _id: req.session.userId });
-    if (!user || (user.role !== 'rojgaar_admin' && user.role !== 'Admin')) {
+    if (!user || !['rojgaar_admin', 'rojgaar_worker', 'Admin'].includes(user.role)) {
       return res.status(403).json({ success: false, message: 'Forbidden' });
     }
     const { name, mobile, notes } = req.body;
@@ -760,7 +911,7 @@ router.put('/rojgaar/notes/:id/status', async (req, res) => {
   if (!req.session.userId) return res.status(401).json({ success: false, message: 'Unauthorized' });
   try {
     const user = await Users.findOne({ _id: req.session.userId });
-    if (!user || (user.role !== 'rojgaar_admin' && user.role !== 'Admin')) {
+    if (!user || !['rojgaar_admin', 'rojgaar_worker', 'Admin'].includes(user.role)) {
       return res.status(403).json({ success: false, message: 'Forbidden' });
     }
     const { status } = req.body;
@@ -778,7 +929,7 @@ router.delete('/rojgaar/notes/:id', async (req, res) => {
   if (!req.session.userId) return res.status(401).json({ success: false, message: 'Unauthorized' });
   try {
     const user = await Users.findOne({ _id: req.session.userId });
-    if (!user || (user.role !== 'rojgaar_admin' && user.role !== 'Admin')) {
+    if (!user || !['rojgaar_admin', 'rojgaar_worker', 'Admin'].includes(user.role)) {
       return res.status(403).json({ success: false, message: 'Forbidden' });
     }
     await AdminNote.findOneAndDelete({ _id: req.params.id, panel: 'rojgaar' });
@@ -796,6 +947,8 @@ router.get('/rojgaar/applied', async (req, res) => {
       let baseMatch = {};
       if (user.role == "Coordinator") {
         baseMatch.parentUser = user._id;
+      } else if (user.role === "rojgaar_worker") {
+        baseMatch.assignedTo = user._id;
       }
       baseMatch.approveStatus = { $nin: ["Approved", "Cancelled"] };
 
@@ -865,6 +1018,9 @@ router.get('/rojgaar/applied', async (req, res) => {
             idProofBack: 1,
             post: 1,
             approveStatus: 1,
+            handlingUser: 1,
+            assignedTo: 1,
+            assignedToName: 1,
             referredBy: 1,
             referrerName: 1,
             type: 1,

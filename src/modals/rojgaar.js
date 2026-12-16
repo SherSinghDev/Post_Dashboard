@@ -75,6 +75,15 @@ const userApplySchema = new Schema({
         type: String,
         default: ""
     },
+    assignedTo: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        default: null
+    },
+    assignedToName: {
+        type: String,
+        default: ""
+    },
     createdAt: {
         type: Date,
         default: Date.now,
