@@ -304,7 +304,7 @@
                                                                                                     class="btn btn-sm btn-success approve-btn"><i
                                                                                                         class="fa-solid fa-pen"></i></a>
 
-                                                                                                <% if(!user.assignedForm)
+                                                                                                <% if(!user.assignedForm && user.type !== 'singleorder' && user.type !== 'stockorder' && user.role !== 'single_order_manager' && user.role !== 'stock_operator')
                                                                                                     { %>
                                                                                                     <a href="javascript:void(0)"
                                                                                                         data-id="<%= app._id %>"
