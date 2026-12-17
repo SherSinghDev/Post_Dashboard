@@ -581,8 +581,17 @@
                                             <div class="text-muted" style="font-size:11.5px;"><%= entry.patientRegisterNo || '' %></div>
                                         </td>
                                         <td>
-                                            <div class="fw-semibold ch-member-name"><%= entry.fromUserName || 'N/A' %></div>
-                                            <div class="text-muted" style="font-size:11.5px;"><%= entry.fromUserDisplayId ? '#' + entry.fromUserDisplayId : '' %></div>
+                                            <% if (user.role === 'stock_operator' && entry.referralChain && entry.referralChain.length > 0) { %>
+                                                <% entry.referralChain.forEach((member, cIdx) => { %>
+                                                    <div class="<%= cIdx === 0 ? 'fw-semibold ch-member-name' : 'text-muted' %>" style="font-size:<%= cIdx === 0 ? '12.5px' : '11.5px' %>;">
+                                                        <% if (cIdx > 0) { %><i class="fas fa-level-up-alt fa-rotate-90 me-1 text-primary"></i><% } %>
+                                                        <%= member.name %><%= member.userId ? ' (#' + member.userId + ')' : '' %><%= member.position ? ' - ' + member.position : '' %>
+                                                    </div>
+                                                <% }) %>
+                                            <% } else { %>
+                                                <div class="fw-semibold ch-member-name"><%= entry.fromUserName || 'N/A' %></div>
+                                                <div class="text-muted" style="font-size:11.5px;"><%= entry.fromUserDisplayId ? '#' + entry.fromUserDisplayId : '' %></div>
+                                            <% } %>
                                         </td>
                                         <td>
                                             <span class="level-badge level-<%= entry.level || 1 %>">

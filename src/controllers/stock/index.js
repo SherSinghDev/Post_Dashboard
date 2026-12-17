@@ -548,7 +548,44 @@ router.get('/commissionhistory', async (req, res) => {
             query = { recipientId: user._id };
         }
 
-        const history = await CommissionHistory.find(query).sort({ createdAt: -1 });
+        const history = await CommissionHistory.find(query).sort({ createdAt: -1 }).lean();
+
+        if (user.role === 'stock_operator' && history.length > 0) {
+            const allUsers = await users.find().select('_id name userId referralCode position parentUser referredBy').lean();
+            const byObjectId = new Map();
+            const byRefCode = new Map();
+            allUsers.forEach(u => {
+                byObjectId.set(String(u._id), u);
+                if (u.userId) byRefCode.set(String(u.userId).trim(), u);
+                if (u.referralCode) byRefCode.set(String(u.referralCode).trim(), u);
+            });
+
+            history.forEach(entry => {
+                const chain = [];
+                const visited = new Set();
+                let current = entry.fromUserId ? byObjectId.get(String(entry.fromUserId)) : null;
+                if (!current && entry.fromUserDisplayId) {
+                    current = byRefCode.get(String(entry.fromUserDisplayId).trim());
+                }
+
+                while (current && !visited.has(String(current._id))) {
+                    visited.add(String(current._id));
+                    chain.push({
+                        name: current.name || 'N/A',
+                        userId: current.userId || '',
+                        position: current.position || ''
+                    });
+
+                    let parent = current.parentUser ? byObjectId.get(String(current.parentUser)) : null;
+                    if (!parent && current.referredBy) {
+                        parent = byRefCode.get(String(current.referredBy).trim());
+                    }
+                    current = parent;
+                }
+
+                entry.referralChain = chain;
+            });
+        }
 
         const totalEarned = history.reduce((sum, c) => sum + (c.commissionAmount || 0), 0);
         const totalStockCredited = history.reduce((sum, c) => sum + (c.stockCount || 0), 0);
