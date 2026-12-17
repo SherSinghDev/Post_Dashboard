@@ -11,12 +11,32 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/sweetalert2/11.23.0/sweetalert2.min.css">
     <link href="/css/style.css" rel="stylesheet">
+    <!-- Meta Pixel Code -->
+    <script>
+        !function (f, b, e, v, n, t, s) {
+            if (f.fbq) return; n = f.fbq = function () {
+                n.callMethod ?
+                n.callMethod.apply(n, arguments) : n.queue.push(arguments)
+            };
+            if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0';
+            n.queue = []; t = b.createElement(e); t.async = !0;
+            t.src = v; s = b.getElementsByTagName(e)[0];
+            s.parentNode.insertBefore(t, s)
+        }(window, document, 'script',
+            'https://connect.facebook.net/en_US/fbevents.js');
+        fbq('init', '1043165358862768');
+        fbq('track', 'PageView');
+    </script>
+    <noscript><img height="1" width="1" style="display:none"
+            src="https://www.facebook.com/tr?id=1043165358862768&ev=PageView&noscript=1" /></noscript>
+    <!-- End Meta Pixel Code -->
     <style>
         body {
             min-height: 100vh;
             background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
             color: #e2e8f0;
         }
+
         .ds-wrapper {
             min-height: 100vh;
             display: flex;
@@ -24,6 +44,7 @@
             justify-content: center;
             padding: 36px 16px;
         }
+
         .ds-card {
             background: rgba(30, 41, 59, 0.92);
             border: 1px solid rgba(148, 163, 184, 0.18);
@@ -34,11 +55,13 @@
             max-width: 860px;
             width: 100%;
         }
+
         .ds-header {
             background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
             padding: 28px 32px;
             position: relative;
         }
+
         .ds-header-badge {
             display: inline-flex;
             align-items: center;
@@ -53,20 +76,24 @@
             text-transform: uppercase;
             margin-bottom: 10px;
         }
+
         .ds-header h2 {
             color: #ffffff;
             font-weight: 700;
             margin: 0 0 6px;
             font-size: 26px;
         }
+
         .ds-header p {
             color: rgba(255, 255, 255, 0.85);
             margin: 0;
             font-size: 14px;
         }
+
         .ds-body {
             padding: 32px;
         }
+
         .ds-label {
             font-weight: 600;
             font-size: 13px;
@@ -76,11 +103,13 @@
             align-items: center;
             gap: 6px;
         }
+
         .ds-label i {
             color: #818cf8;
             width: 16px;
             text-align: center;
         }
+
         .ds-input {
             background: #0f172a !important;
             border: 1px solid #334155 !important;
@@ -90,14 +119,17 @@
             font-size: 14px !important;
             transition: border-color 0.2s, box-shadow 0.2s;
         }
+
         .ds-input:focus {
             border-color: #6366f1 !important;
             box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.22) !important;
             outline: none;
         }
+
         .ds-input::placeholder {
             color: #64748b !important;
         }
+
         .ds-submit-btn {
             background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
             border: none;
@@ -109,15 +141,18 @@
             box-shadow: 0 10px 20px -5px rgba(99, 102, 241, 0.45);
             transition: transform 0.15s, box-shadow 0.15s;
         }
+
         .ds-submit-btn:hover {
             transform: translateY(-1px);
             box-shadow: 0 14px 24px -5px rgba(99, 102, 241, 0.6);
             color: #fff;
         }
+
         .ds-submit-btn:disabled {
             opacity: 0.7;
             transform: none;
         }
+
         .ds-footer-note {
             border-top: 1px solid rgba(148, 163, 184, 0.14);
             margin-top: 24px;
@@ -130,27 +165,34 @@
             font-size: 13px;
             color: #94a3b8;
         }
+
         .ds-footer-note a {
             color: #818cf8;
             text-decoration: none;
             font-weight: 600;
         }
+
         .ds-footer-note a:hover {
             text-decoration: underline;
         }
+
         @media (max-width: 576px) {
             .ds-wrapper {
                 padding: 16px 10px;
             }
+
             .ds-header {
                 padding: 22px 20px;
             }
+
             .ds-header h2 {
                 font-size: 21px;
             }
+
             .ds-body {
                 padding: 20px;
             }
+
             .ds-submit-btn {
                 width: 100%;
             }
@@ -175,22 +217,26 @@
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="ds-label"><i class="fas fa-user"></i> Full Name *</label>
-                            <input type="text" name="fullName" class="form-control ds-input" placeholder="Enter your full name" required>
+                            <input type="text" name="fullName" class="form-control ds-input"
+                                placeholder="Enter your full name" required>
                         </div>
 
                         <div class="col-md-6">
                             <label class="ds-label"><i class="fab fa-whatsapp"></i> Mobile Number (WhatsApp) *</label>
-                            <input type="tel" name="whatsappNumber" maxlength="10" pattern="[0-9]{10}" class="form-control ds-input" placeholder="10-digit WhatsApp number" required>
+                            <input type="tel" name="whatsappNumber" maxlength="10" pattern="[0-9]{10}"
+                                class="form-control ds-input" placeholder="10-digit WhatsApp number" required>
                         </div>
 
                         <div class="col-md-6">
                             <label class="ds-label"><i class="fas fa-phone-alt"></i> Emergency Contact Number *</label>
-                            <input type="tel" name="emergencyContact" maxlength="10" pattern="[0-9]{10}" class="form-control ds-input" placeholder="10-digit emergency number" required>
+                            <input type="tel" name="emergencyContact" maxlength="10" pattern="[0-9]{10}"
+                                class="form-control ds-input" placeholder="10-digit emergency number" required>
                         </div>
 
                         <div class="col-md-6">
                             <label class="ds-label"><i class="fas fa-envelope"></i> Gmail ID *</label>
-                            <input type="email" name="gmailId" class="form-control ds-input" placeholder="example@gmail.com" required>
+                            <input type="email" name="gmailId" class="form-control ds-input"
+                                placeholder="example@gmail.com" required>
                         </div>
 
                         <div class="col-md-6">
@@ -202,17 +248,20 @@
 
                         <div class="col-md-6">
                             <label class="ds-label"><i class="fas fa-city"></i> District *</label>
-                            <input type="text" name="district" class="form-control ds-input" placeholder="Enter your district" required>
+                            <input type="text" name="district" class="form-control ds-input"
+                                placeholder="Enter your district" required>
                         </div>
 
                         <div class="col-md-6">
                             <label class="ds-label"><i class="fas fa-home"></i> City / Village *</label>
-                            <input type="text" name="cityOrVillage" class="form-control ds-input" placeholder="Enter your city or village" required>
+                            <input type="text" name="cityOrVillage" class="form-control ds-input"
+                                placeholder="Enter your city or village" required>
                         </div>
 
                         <div class="col-md-6">
                             <label class="ds-label"><i class="fas fa-map-pin"></i> Pin Code *</label>
-                            <input type="text" name="pinCode" maxlength="6" pattern="[0-9]{6}" class="form-control ds-input" placeholder="6-digit Pin Code" required>
+                            <input type="text" name="pinCode" maxlength="6" pattern="[0-9]{6}"
+                                class="form-control ds-input" placeholder="6-digit Pin Code" required>
                         </div>
                     </div>
 
@@ -224,7 +273,8 @@
                 </form>
 
                 <div class="ds-footer-note">
-                    <span><i class="fas fa-shield-alt me-1 text-success"></i> Your information is securely submitted.</span>
+                    <span><i class="fas fa-shield-alt me-1 text-success"></i> Your information is securely
+                        submitted.</span>
                     <a href="/dropshipping/login"><i class="fas fa-sign-in-alt me-1"></i> Team Login</a>
                 </div>
             </div>
@@ -290,6 +340,9 @@
                 const data = await res.json();
 
                 if (data.success) {
+                    if (typeof fbq === 'function') {
+                        fbq('track', 'Lead');
+                    }
                     Swal.fire({
                         icon: 'success',
                         title: 'Submitted!',
