@@ -205,24 +205,28 @@ router.get('/patients', async (req, res) => {
       } else if (user.role == "Coordinator") {
         matchQuery = {
           referredBy: user.userId,
-          "otherStatus.doctorStatus": { $not: /^done$/i },
+          "otherStatus.doctorStatus": { $not: /^(done|not interested)$/i },
+          "otherStatus.patientStatus": { $not: /^not interested$/i },
           "otherStatus.supportStatus": { $in: [null, "", undefined] }
         };
       } else if (user.role == "stock_operator") {
         matchQuery = {
-          "otherStatus.doctorStatus": { $not: /^done$/i },
+          "otherStatus.doctorStatus": { $not: /^(done|not interested)$/i },
+          "otherStatus.patientStatus": { $not: /^not interested$/i },
           "otherStatus.supportStatus": { $in: [null, "", undefined] },
           
         };
       } else if (user.role == "single_order_manager") {
         matchQuery = {
-          "otherStatus.doctorStatus": { $not: /^done$/i },
+          "otherStatus.doctorStatus": { $not: /^(done|not interested)$/i },
+          "otherStatus.patientStatus": { $not: /^not interested$/i },
           "otherStatus.supportStatus": { $in: [null, "", undefined] },
           type: { $regex: new RegExp("^singleorder$", "i") }
         };
       } else {
         matchQuery = {
-          "otherStatus.doctorStatus": { $not: /^done$/i },
+          "otherStatus.doctorStatus": { $not: /^(done|not interested)$/i },
+          "otherStatus.patientStatus": { $not: /^not interested$/i },
           "otherStatus.supportStatus": { $in: [null, "", undefined] },
           type: { $ne: "stockorder" }
         };
@@ -234,6 +238,7 @@ router.get('/patients', async (req, res) => {
       result = await PatientForm.aggregate([
         {
           $match: {
+              isDeleted: { $ne: true },
               ...dateMatch, ...matchQuery }
         },
         {
@@ -378,6 +383,7 @@ router.get('/varifiedpatients', async (req, res) => {
       result = await PatientForm.aggregate([
         {
           $match: {
+              isDeleted: { $ne: true },
               ...dateMatch, ...matchQuery }
         },
         {
@@ -483,13 +489,18 @@ router.get('/notinterestedpatients', async (req, res) => {
 
 
       let notInterestedMatch = {
-        "otherStatus.patientStatus": "not interested",
-        "otherStatus.supportStatus": "not interested",
-        "otherStatus.officeStatus": "not interested",
-        "otherStatus.adminStatus": "not interested",
-        "otherStatus.postOfficeStatus": "not interested",
-        "otherStatus.trackingIdStatus": "not interested",
-        "otherStatus.deliveryStatus": "not interested"
+        $or: [
+          { isDeleted: true },
+          {
+            "otherStatus.patientStatus": "not interested",
+            "otherStatus.supportStatus": "not interested",
+            "otherStatus.officeStatus": "not interested",
+            "otherStatus.adminStatus": "not interested",
+            "otherStatus.postOfficeStatus": "not interested",
+            "otherStatus.trackingIdStatus": "not interested",
+            "otherStatus.deliveryStatus": "not interested"
+          }
+        ]
       };
 
       if (user.role === 'single_order_manager') {
@@ -606,6 +617,7 @@ router.get('/pendingpatients', async (req, res) => {
         result = await PatientForm.aggregate([
           {
             $match: {
+              isDeleted: { $ne: true },
               ...dateMatch,
               referredBy: user.userId,
               "otherStatus.trackingIdStatus": { $nin: [null, ""] },
@@ -646,6 +658,7 @@ router.get('/pendingpatients', async (req, res) => {
       result = await PatientForm.aggregate([
           {
             $match: {
+              isDeleted: { $ne: true },
               ...dateMatch,
               referredBy: user.userId,
               "otherStatus.doctorStatus": { $in: [null, ""] },
@@ -713,6 +726,7 @@ router.get('/pendingpatients', async (req, res) => {
       result = await PatientForm.aggregate([
           {
             $match: {
+              isDeleted: { $ne: true },
               ...dateMatch,
               "otherStatus.doctorStatus": { $in: [null, ""] },
               "otherStatus.supportStatus": { $nin: [null, ""] },
@@ -780,6 +794,7 @@ router.get('/pendingpatients', async (req, res) => {
       result = await PatientForm.aggregate([
           {
             $match: {
+              isDeleted: { $ne: true },
               ...dateMatch,
               "otherStatus.doctorStatus": { $in: [null, ""] },
               "otherStatus.supportStatus": { $nin: [null, ""] },
@@ -851,6 +866,7 @@ router.get('/pendingpatients', async (req, res) => {
       result = await PatientForm.aggregate([
           {
             $match: {
+              isDeleted: { $ne: true },
               ...dateMatch,
               "otherStatus.doctorStatus": { $in: [null, ""] },
               "otherStatus.supportStatus": { $nin: [null, ""] },
@@ -964,10 +980,12 @@ router.get('/orders', async (req, res) => {
       result = await PatientForm.aggregate([
           {
             $match: {
+              isDeleted: { $ne: true },
               ...dateMatch,
               referredBy: user.userId,
-              // "otherStatus.doctorStatus": { $nin: [null, ""] },
-              "otherStatus.trackingIdStatus": { $nin: [null, ""] },
+              "otherStatus.patientStatus": { $not: /^not interested$/i },
+              "otherStatus.doctorStatus": { $not: /^not interested$/i },
+              "otherStatus.trackingIdStatus": { $nin: [null, "", "not interested", "Not Interested", "NOT INTERESTED"] },
               // "otherStatus.deliveryStatus": { $nin: ["delivered", "Delivered", "DELIVERED"] }
             }
           }
@@ -1033,9 +1051,9 @@ router.get('/orders', async (req, res) => {
 
 
       let ordersMatch = {
-        // "otherStatus.doctorStatus": { $nin: [null, ""] },
-        "otherStatus.trackingIdStatus": { $nin: [null, ""] },
-        // "otherStatus.deliveryStatus": { $nin: ["delivered", "Delivered", "DELIVERED"] },
+        "otherStatus.patientStatus": { $not: /^not interested$/i },
+        "otherStatus.doctorStatus": { $not: /^not interested$/i },
+        "otherStatus.trackingIdStatus": { $nin: [null, "", "not interested", "Not Interested", "NOT INTERESTED"] },
       };
 
       if (user.role === 'single_order_manager') {
@@ -1047,6 +1065,7 @@ router.get('/orders', async (req, res) => {
       result = await PatientForm.aggregate([
           {
             $match: {
+              isDeleted: { $ne: true },
               ...dateMatch,
               ...ordersMatch
             }
@@ -1157,6 +1176,7 @@ router.get('/delivered', async (req, res) => {
       result = await PatientForm.aggregate([
           {
             $match: {
+              isDeleted: { $ne: true },
               ...dateMatch,
               referredBy: user.userId,
               "otherStatus.deliveryStatus": { $in: ["delivered", "Delivered", "DELIVERED"] }
@@ -1224,6 +1244,7 @@ router.get('/delivered', async (req, res) => {
 
 
       let deliveredMatch = {
+        isDeleted: { $ne: true },
         "otherStatus.deliveryStatus": { $in: ["delivered", "Delivered", "DELIVERED"] }
       };
 
@@ -1351,15 +1372,7 @@ router.delete('/delete/:id', async (req, res) => {
     let user = await Users.findOne({ _id: req.session.userId })
     if (user.role == "Admin") {
       await PatientForm.findByIdAndUpdate(req.params.id, {
-        $set: {
-          "otherStatus.patientStatus": "not interested",
-          "otherStatus.supportStatus": "not interested",
-          "otherStatus.officeStatus": "not interested",
-          "otherStatus.adminStatus": "not interested",
-          "otherStatus.postOfficeStatus": "not interested",
-          "otherStatus.trackingIdStatus": "not interested",
-          "otherStatus.deliveryStatus": "not interested"
-        }
+        $set: { isDeleted: true }
       });
       res.json({ success: true });
     } else {
@@ -1376,17 +1389,17 @@ router.put('/restore/:id', async (req, res) => {
   try {
     let user = await Users.findOne({ _id: req.session.userId })
     if (user.role == "Admin") {
-      await PatientForm.findByIdAndUpdate(req.params.id, {
-        $set: {
-          "otherStatus.patientStatus": "",
-          "otherStatus.supportStatus": "",
-          "otherStatus.officeStatus": "",
-          "otherStatus.adminStatus": "",
-          "otherStatus.postOfficeStatus": "",
-          "otherStatus.trackingIdStatus": "",
-          "otherStatus.deliveryStatus": "",
-          "otherStatus.doctorStatus": ""
+      const existingDoc = await PatientForm.findById(req.params.id).lean();
+      const restoreSet = { isDeleted: false };
+      if (existingDoc && existingDoc.otherStatus) {
+        for (const k of ['patientStatus', 'supportStatus', 'officeStatus', 'adminStatus', 'postOfficeStatus', 'trackingIdStatus', 'deliveryStatus', 'doctorStatus']) {
+          if (String(existingDoc.otherStatus[k] || '').toLowerCase() === 'not interested') {
+            restoreSet[`otherStatus.${k}`] = '';
+          }
         }
+      }
+      await PatientForm.findByIdAndUpdate(req.params.id, {
+        $set: restoreSet
       });
       res.json({ success: true });
     } else {

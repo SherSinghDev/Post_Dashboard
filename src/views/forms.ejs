@@ -293,9 +293,7 @@
                                                                                                         <i class="fa-solid fa-user-doctor"></i>
                                                                                                     </button>
                                                                                                     <ul class="dropdown-menu">
-                                                                                                        <% if (typeof pageType === 'undefined' || (pageType !== 'single' && pageType !== 'stock')) { %>
-                                                                                                            <li><a class="dropdown-item update-doc-status" href="javascript:void(0)" data-id="<%= app._id %>" data-status="done">Done</a></li>
-                                                                                                        <% } %>
+                                                                                                        <li><a class="dropdown-item update-doc-status" href="javascript:void(0)" data-id="<%= app._id %>" data-status="done">Done</a></li>
                                                                                                         <li><a class="dropdown-item update-doc-status" href="javascript:void(0)" data-id="<%= app._id %>" data-status="pending">Pending</a></li>
                                                                                                         <li><a class="dropdown-item update-doc-status" href="javascript:void(0)" data-id="<%= app._id %>" data-status="reschedule">Reschedule</a></li>
                                                                                                         <li><a class="dropdown-item update-doc-status" href="javascript:void(0)" data-id="<%= app._id %>" data-status="not interested">Not Interested</a></li>

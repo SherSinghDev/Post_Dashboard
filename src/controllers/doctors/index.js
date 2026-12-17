@@ -8,7 +8,11 @@ let PatientForm = require('../../modals/patientForm')
 const patientForm = require('../../modals/patientForm')
 
 async function buildDoctorPatientFilter(doctorUser) {
-  const filter = {};
+  const filter = {
+    isDeleted: { $ne: true },
+    "otherStatus.patientStatus": { $not: /^not interested$/i },
+    "otherStatus.doctorStatus": { $not: /^not interested$/i }
+  };
   if (doctorUser && doctorUser.assignedForm && doctorUser.assignedForm !== 'all') {
     filter.formType = doctorUser.assignedForm;
   }

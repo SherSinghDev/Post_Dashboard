@@ -197,7 +197,8 @@ async function getSingleOrderDescendantNetwork(currentUser) {
     if (allDescendantRefKeys.length > 0) {
         // Fetch all patient forms referred by any descendant
         const patientDocs = await PatientForm.find({
-            referredBy: { $in: allDescendantRefKeys }
+            referredBy: { $in: allDescendantRefKeys },
+            isDeleted: { $ne: true }
         }).sort({ createdAt: -1 }).lean();
 
         // Calculate patient counts per descendant user and enrich patient records

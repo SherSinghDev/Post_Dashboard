@@ -18,8 +18,9 @@ router.get('/', async (req, res) => {
         if (req.session.userId === 'store_admin_123') return res.redirect('/store/admin');
         let verified = (await Users.find({ role: "Coordinator" })).length
         let unverified = (await UserApplication.find({ approveStatus: "Pending" })).length
-        let patients = (await PatientForm.find({ "otherStatus.doctorStatus": { $not: /^done$/i }, "otherStatus.supportStatus": { $in: [null, "", undefined] }, type: { $ne: "stockorder" } })).length
+        let patients = (await PatientForm.find({ isDeleted: { $ne: true }, "otherStatus.doctorStatus": { $not: /^(done|not interested)$/i }, "otherStatus.patientStatus": { $not: /^not interested$/i }, "otherStatus.supportStatus": { $in: [null, "", undefined] }, type: { $ne: "stockorder" } })).length
         let pendingpatients = (await PatientForm.find({
+            isDeleted: { $ne: true },
             "otherStatus.doctorStatus": { $in: [null, ""] },
             "otherStatus.supportStatus": { $nin: [null, ""] },
             "otherStatus.trackingIdStatus": { $in: [null, ""] },
@@ -27,6 +28,7 @@ router.get('/', async (req, res) => {
             type: { $ne: "stockorder" }
         })).length
         let varifiedPatients = (await PatientForm.find({
+            isDeleted: { $ne: true },
             "otherStatus.doctorStatus": { $regex: /^done$/i },
             "otherStatus.patientStatus": { $nin: [null, ""] },
             "otherStatus.trackingIdStatus": { $in: [null, ""] },
@@ -34,12 +36,15 @@ router.get('/', async (req, res) => {
             type: { $ne: "stockorder" }
         })).length
         let patientsOrders = (await PatientForm.find({
-            // "otherStatus.doctorStatus": { $nin: [null, ""] },
-            "otherStatus.trackingIdStatus": { $nin: [null, ""] },
+            isDeleted: { $ne: true },
+            "otherStatus.patientStatus": { $not: /^not interested$/i },
+            "otherStatus.doctorStatus": { $not: /^not interested$/i },
+            "otherStatus.trackingIdStatus": { $nin: [null, "", "not interested", "Not Interested", "NOT INTERESTED"] },
             "otherStatus.deliveryStatus": { $nin: ["delivered", "Delivered", "DELIVERED"] },
             type: { $ne: "stockorder" }
         })).length
         let deliveredOrders = (await PatientForm.find({
+            isDeleted: { $ne: true },
             "otherStatus.deliveryStatus": { $in: ["delivered", "Delivered", "DELIVERED"] },
             type: { $ne: "stockorder" }
         })).length
@@ -63,8 +68,9 @@ router.get('/', async (req, res) => {
 
         if (user.role == 'Coordinator') {
             verified = (await Users.find({ referredBy: user.userId })).length
-            patients = (await PatientForm.find({ referredBy: user.userId, "otherStatus.doctorStatus": { $not: /^done$/i }, "otherStatus.supportStatus": { $in: [null, "", undefined] } })).length
+            patients = (await PatientForm.find({ isDeleted: { $ne: true }, referredBy: user.userId, "otherStatus.doctorStatus": { $not: /^(done|not interested)$/i }, "otherStatus.patientStatus": { $not: /^not interested$/i }, "otherStatus.supportStatus": { $in: [null, "", undefined] } })).length
             varifiedPatients = (await PatientForm.find({
+                isDeleted: { $ne: true },
                 referredBy: user.userId,
                 "otherStatus.doctorStatus": { $regex: /^done$/i },
                 "otherStatus.patientStatus": { $nin: [null, ""] },
@@ -72,6 +78,7 @@ router.get('/', async (req, res) => {
                 "otherStatus.deliveryStatus": { $nin: ["delivered", "Delivered", "DELIVERED"] }
             })).length
             pendingpatients = (await PatientForm.find({
+                isDeleted: { $ne: true },
                 referredBy: user.userId,
                 "otherStatus.doctorStatus": { $in: [null, ""] },
                 "otherStatus.supportStatus": { $nin: [null, ""] },
@@ -79,12 +86,15 @@ router.get('/', async (req, res) => {
                 "otherStatus.deliveryStatus": { $nin: ["delivered", "Delivered", "DELIVERED"] }
             })).length
             patientsOrders = (await PatientForm.find({
+                isDeleted: { $ne: true },
                 referredBy: user.userId,
-                // "otherStatus.doctorStatus": { $nin: [null, ""] },
-                "otherStatus.trackingIdStatus": { $nin: [null, ""] },
+                "otherStatus.patientStatus": { $not: /^not interested$/i },
+                "otherStatus.doctorStatus": { $not: /^not interested$/i },
+                "otherStatus.trackingIdStatus": { $nin: [null, "", "not interested", "Not Interested", "NOT INTERESTED"] },
                 "otherStatus.deliveryStatus": { $nin: ["delivered", "Delivered", "DELIVERED"] }
             })).length
             deliveredOrders = (await PatientForm.find({
+                isDeleted: { $ne: true },
                 referredBy: user.userId,
                 "otherStatus.deliveryStatus": { $in: ["delivered", "Delivered", "DELIVERED"] }
             })).length
@@ -92,8 +102,9 @@ router.get('/', async (req, res) => {
         }
 
         if (user.role == 'stock_operator') {
-            patients = (await PatientForm.find({ "otherStatus.doctorStatus": { $not: /^done$/i }, "otherStatus.supportStatus": { $in: [null, "", undefined] },  })).length
+            patients = (await PatientForm.find({ isDeleted: { $ne: true }, "otherStatus.doctorStatus": { $not: /^(done|not interested)$/i }, "otherStatus.patientStatus": { $not: /^not interested$/i }, "otherStatus.supportStatus": { $in: [null, "", undefined] },  })).length
             varifiedPatients = (await PatientForm.find({
+                isDeleted: { $ne: true },
                 "otherStatus.doctorStatus": { $regex: /^done$/i },
                 "otherStatus.patientStatus": { $nin: [null, ""] },
                 "otherStatus.trackingIdStatus": { $in: [null, ""] },
@@ -101,6 +112,7 @@ router.get('/', async (req, res) => {
                 
             })).length
             pendingpatients = (await PatientForm.find({
+                isDeleted: { $ne: true },
                 "otherStatus.doctorStatus": { $in: [null, ""] },
                 "otherStatus.supportStatus": { $nin: [null, ""] },
                 "otherStatus.trackingIdStatus": { $in: [null, ""] },
@@ -111,11 +123,14 @@ router.get('/', async (req, res) => {
         if (user.role == 'single_order_manager') {
             const singleOrderTypeRegex = new RegExp("^singleorder$", "i");
             patients = (await PatientForm.find({
+                isDeleted: { $ne: true },
                 type: singleOrderTypeRegex,
-                "otherStatus.doctorStatus": { $not: /^done$/i },
+                "otherStatus.doctorStatus": { $not: /^(done|not interested)$/i },
+                "otherStatus.patientStatus": { $not: /^not interested$/i },
                 "otherStatus.supportStatus": { $in: [null, "", undefined] }
             })).length;
             varifiedPatients = (await PatientForm.find({
+                isDeleted: { $ne: true },
                 type: singleOrderTypeRegex,
                 "otherStatus.doctorStatus": { $regex: /^done$/i },
                 "otherStatus.patientStatus": { $nin: [null, ""] },
@@ -123,6 +138,7 @@ router.get('/', async (req, res) => {
                 "otherStatus.deliveryStatus": { $nin: ["delivered", "Delivered", "DELIVERED"] }
             })).length;
             pendingpatients = (await PatientForm.find({
+                isDeleted: { $ne: true },
                 type: singleOrderTypeRegex,
                 "otherStatus.doctorStatus": { $in: [null, ""] },
                 "otherStatus.supportStatus": { $nin: [null, ""] },
@@ -130,11 +146,15 @@ router.get('/', async (req, res) => {
                 "otherStatus.deliveryStatus": { $nin: ["delivered", "Delivered", "DELIVERED"] }
             })).length;
             patientsOrders = (await PatientForm.find({
+                isDeleted: { $ne: true },
                 type: singleOrderTypeRegex,
-                "otherStatus.trackingIdStatus": { $nin: [null, ""] },
+                "otherStatus.patientStatus": { $not: /^not interested$/i },
+                "otherStatus.doctorStatus": { $not: /^not interested$/i },
+                "otherStatus.trackingIdStatus": { $nin: [null, "", "not interested", "Not Interested", "NOT INTERESTED"] },
                 "otherStatus.deliveryStatus": { $nin: ["delivered", "Delivered", "DELIVERED"] }
             })).length;
             deliveredOrders = (await PatientForm.find({
+                isDeleted: { $ne: true },
                 type: singleOrderTypeRegex,
                 "otherStatus.deliveryStatus": { $in: ["delivered", "Delivered", "DELIVERED"] }
             })).length;
