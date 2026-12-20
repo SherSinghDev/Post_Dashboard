@@ -366,6 +366,25 @@ router.post(
         post
       } = req.body;
 
+      const cleanMob = String(mob || '').replace(/\D/g, '').slice(-10);
+      if (cleanMob.length !== 10) {
+        return res.status(400).json({
+          created: false,
+          message: 'Please enter a valid 10-digit mobile number.'
+        });
+      }
+
+      const existingRojgaar = await rojgaar.findOne({
+        mob: { $in: [cleanMob, String(mob || '').trim()] }
+      }).select('_id').lean();
+      if (existingRojgaar) {
+        return res.status(400).json({
+          created: false,
+          message: 'A Rojgaar form has already been submitted with this mobile number.'
+        });
+      }
+      mob = cleanMob;
+
       // Extract file paths safely
       const selfPhotoUrl = req.files['selfPhoto'] ? `/uploads/documents/${req.files['selfPhoto'][0].filename}` : null;
       const idProofFrontUrl = req.files['idProofFront'] ? `/uploads/documents/${req.files['idProofFront'][0].filename}` : null;
