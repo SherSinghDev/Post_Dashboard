@@ -133,19 +133,28 @@ router.post(
         //   buttonVariables: ["Verify Now"],
       };
 
-      const response = await fetch(
-        "https://chat.bol7.com/api/whatsapp/SendTemplate",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(payload),
-        }
-      );
+      try {
+        const response = await fetch(
+          "https://chat.bol7.com/api/whatsapp/SendTemplate",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(payload),
+          }
+        );
 
-      const data = await response.json();
-      console.log("Bol7 Response:", data);
+        const rawBol7 = await response.text();
+        try {
+          const data = JSON.parse(rawBol7);
+          console.log("Bol7 Response:", data);
+        } catch (parseErr) {
+          console.warn("Bol7 non-JSON response:", response.status, rawBol7.slice(0, 200));
+        }
+      } catch (bol7Err) {
+        console.warn("Bol7 WhatsApp notification failed:", bol7Err.message);
+      }
 
       res.status(201).json({
         created: true,

@@ -322,7 +322,10 @@ router.get('/contact', async (req, res) => {
 // Quick Enquiry Modal Submission
 router.post('/quick-enquiry', async (req, res) => {
     try {
-        const { name, email, phone, fatherName, address, city, state, courseInterested, universityInterested, mode } = req.body;
+        const { name, email, phone, fatherName, address, city, state, courseInterested, universityInterested, mode } = req.body || {};
+        if (!name || !phone) {
+            return res.status(400).json({ success: false, message: 'Name and phone are required.' });
+        }
         
         // Find an active counsellor to round-robin or assign
         const counsellor = await Counsellor.findOne({ isActive: true });
