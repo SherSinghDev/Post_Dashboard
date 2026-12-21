@@ -203,6 +203,125 @@ router.post('/cashfree/verify-order', async (req, res) => {
   }
 });
 
+// ===== ADMIN CREATE UNVERIFIED USER (NO PAYMENT REQUIRED) =====
+router.post(
+  '/admin-create',
+  upload.fields([
+    { name: 'profilePicture', maxCount: 1 },
+    { name: 'idDocument', maxCount: 1 },
+    { name: 'otherDocument', maxCount: 1 }
+  ]),
+  async (req, res) => {
+    try {
+      if (!req.session.userId) {
+        return res.status(401).json({ created: false, message: 'Unauthorized' });
+      }
+      const adminUser = await Users.findOne({ _id: req.session.userId });
+      if (!adminUser || adminUser.role !== 'Admin') {
+        return res.status(403).json({ created: false, message: 'Only Admin can create users here.' });
+      }
+
+      const {
+        name,
+        gender,
+        dateOfBirth,
+        relationType,
+        relationWith,
+        profession,
+        bloodGroup,
+        state,
+        district,
+        mobile,
+        aadharNo,
+        block,
+        village,
+        fullAddress,
+        pinCode,
+        email,
+        idType,
+        membershipType,
+        referredBy,
+        referrerName,
+        type,
+        position,
+        assignedDistrict
+      } = req.body;
+
+      if (!name || !email || !mobile || !gender || !dateOfBirth || !bloodGroup || !state || !district || !aadharNo || !fullAddress || !pinCode || !membershipType) {
+        return res.status(400).json({ created: false, message: 'Please fill all required fields.' });
+      }
+
+      const emailCheck = await checkEmailAvailability(email);
+      if (!emailCheck.available) {
+        return res.status(400).json({ created: false, message: emailCheck.message });
+      }
+
+      let parentUser = null;
+      let cleanRefBy = (referredBy || '').trim();
+      if (cleanRefBy) {
+        const refUser = await Users.findOne({
+          $or: [{ userId: cleanRefBy }, { referralCode: cleanRefBy }]
+        }).select('_id').lean();
+        if (refUser) parentUser = refUser._id;
+      }
+
+      const profilePicture = req.files?.profilePicture ? `/uploads/documents/${req.files.profilePicture[0].filename}` : null;
+      const idDocument = req.files?.idDocument ? `/uploads/documents/${req.files.idDocument[0].filename}` : null;
+      const otherDocument = req.files?.otherDocument ? `/uploads/documents/${req.files.otherDocument[0].filename}` : null;
+
+      const application = new UserApplication({
+        name: String(name).trim(),
+        gender,
+        dateOfBirth,
+        relationType: relationType || '',
+        relationWith: relationWith || '',
+        profession: profession || undefined,
+        bloodGroup,
+        state,
+        district,
+        mobile: String(mobile).trim(),
+        role: 'Coordinator',
+        aadharNo: String(aadharNo).trim(),
+        block: block || '',
+        village: village || '',
+        fullAddress,
+        pinCode: String(pinCode).trim(),
+        email: String(email).trim().toLowerCase(),
+        idType: idType || undefined,
+        membershipType,
+        type: type || 'singleorder',
+        position: position || '',
+        assignedDistrict: assignedDistrict || '',
+        referredBy: cleanRefBy || null,
+        referrerName: referrerName || '',
+        parentUser,
+        profilePicture,
+        idDocument,
+        otherDocument,
+        approveStatus: 'Pending',
+        payment: {
+          mode: 'Other',
+          receiptUrl: '',
+          transactionId: ''
+        }
+      });
+
+      await application.save();
+      return res.status(201).json({
+        created: true,
+        message: 'New unverified user created successfully!',
+        data: application
+      });
+    } catch (error) {
+      console.error('Error in /applications/admin-create:', error);
+      return res.status(500).json({
+        created: false,
+        message: error.message || 'Server error while creating user.'
+      });
+    }
+  }
+);
+
 router.post(
   '/apply',
   upload.fields([
@@ -700,7 +819,13 @@ router.get('/applied', async (req, res) => {
 
 
       // console.log(result);
-      let users = await Users.find({ role: "Coordinator" }).select('name referralCode userId -_id');
+      let users = await Users.find({
+        $or: [
+          { type: { $regex: new RegExp("^(singleorder|stockorder)$", "i") } },
+          { role: { $in: ['Admin', 'stock_operator', 'Coordinator'] } },
+          { position: { $exists: true, $ne: '' } }
+        ]
+      }).select('name referralCode userId position type role city district -_id').sort({ name: 1 }).lean();
 
 
       res.render('applications', { applications: result, page: "All Applications", user, users });
@@ -1051,7 +1176,13 @@ router.get('/rojgaar/applied', async (req, res) => {
         },
       ]);
 
-      let users = await Users.find({ role: "Coordinator" }).select('name referralCode userId -_id');
+      let users = await Users.find({
+        $or: [
+          { type: { $regex: new RegExp("^(singleorder|stockorder)$", "i") } },
+          { role: { $in: ['Admin', 'stock_operator', 'Coordinator'] } },
+          { position: { $exists: true, $ne: '' } }
+        ]
+      }).select('name referralCode userId position type role city district -_id').sort({ name: 1 }).lean();
 
       res.render('rojgaarsathi', { 
         applications: result, 
