@@ -80,6 +80,7 @@
 																<tr>
 																	<th>User Id</th>
 																	<th>Name</th>
+																	<th>Parent User</th>
 																	<th>Email</th>
 																	<th>City</th>
 																	<th>State</th>
@@ -88,7 +89,6 @@
 																	<th>Type</th>
 																	<th>Position</th>
 																	<th>Assigned District</th>
-																	<th>Parent User</th>
 																	<th>Transaction ID</th>
 																	<th>Receipt / रसीद</th>
 																	<!-- <th>Membership Type</th>
@@ -110,6 +110,23 @@
 																				</td>
 																				<td>
 																					<%= app.name %>
+																				</td>
+																				<td class="text-start" style="min-width: 220px;">
+																					<% const pChain = (typeof parentChainMap !== 'undefined' && parentChainMap[app._id.toString()]) ? parentChainMap[app._id.toString()] : (app.parentUser ? [{ name: app.parentUser.name, position: app.parentUser.position, userId: app.parentUser.userId }] : []); %>
+																					<% if (pChain.length > 0) { %>
+																						<div class="d-flex flex-column gap-1">
+																							<% pChain.forEach((p, pIdx) => { %>
+																								<div class="small <%= pIdx === 0 ? 'fw-semibold' : 'text-muted' %>">
+																									<% if (pIdx > 0) { %><span class="text-secondary me-1">&#8627;</span><% } %>
+																									<span><%= p.name || 'NA' %></span>
+																									<% if (p.position) { %> : <span><%= p.position %></span><% } %>
+																									<% if (p.userId) { %> (<%= p.userId %>)<% } %>
+																								</div>
+																							<% }) %>
+																						</div>
+																					<% } else { %>
+																						NA
+																					<% } %>
 																				</td>
 																				<td>
 																					<%= app.email %>
@@ -134,13 +151,6 @@
 																				</td>
 																				<td>
 																					<%= app.assignedDistrict || 'NA' %>
-																				</td>
-																				<td>
-																					<%- app.parentUser?
-																						`${app.parentUser?.name} :
-																						${app.parentUser?.position}
-																						(${app.parentUser?.userId})`
-																						: 'NA' %>
 																				</td>
 																				<td>
 																					<% if (app.payment && app.payment.transactionId) { %>

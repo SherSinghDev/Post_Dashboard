@@ -29,6 +29,59 @@ dotenv.config()
 
 
 
+async function buildParentChainMap(usersList) {
+    const allUsers = await Users.find()
+        .select('_id name userId position parentUser referredBy referralCode')
+        .lean();
+
+    const byId = new Map();
+    const byUserId = new Map();
+    const byRefCode = new Map();
+
+    for (const doc of allUsers) {
+        byId.set(String(doc._id), doc);
+        if (doc.userId) byUserId.set(String(doc.userId).trim(), doc);
+        if (doc.referralCode) byRefCode.set(String(doc.referralCode).trim(), doc);
+    }
+
+    const parentChainMap = {};
+    for (const u of usersList) {
+        const chain = [];
+        const visited = new Set([String(u._id)]);
+        let current = u;
+
+        while (current) {
+            let nextParent = null;
+            if (current.parentUser) {
+                const pid = current.parentUser._id
+                    ? String(current.parentUser._id)
+                    : String(current.parentUser);
+                nextParent = byId.get(pid) || null;
+            }
+            if (!nextParent && current.referredBy) {
+                const ref = String(current.referredBy).trim();
+                if (ref) {
+                    nextParent = byUserId.get(ref) || byRefCode.get(ref) || null;
+                }
+            }
+            if (!nextParent || visited.has(String(nextParent._id))) {
+                break;
+            }
+            visited.add(String(nextParent._id));
+            chain.push({
+                name: nextParent.name,
+                userId: nextParent.userId,
+                position: nextParent.position
+            });
+            current = nextParent;
+        }
+
+        parentChainMap[String(u._id)] = chain;
+    }
+
+    return parentChainMap;
+}
+
 router.get('/', async (req, res) => {
     if (req.session.userId) {
         try {
@@ -56,7 +109,9 @@ router.get('/', async (req, res) => {
                 }
             }
 
-            res.render('users', { users: usersList, user, page: "Users", inactivityMap });
+            const parentChainMap = await buildParentChainMap(usersList);
+
+            res.render('users', { users: usersList, user, page: "Users", inactivityMap, parentChainMap });
 
         } catch (error) {
             console.log(error);
@@ -81,7 +136,8 @@ router.get('/suspended', async (req, res) => {
                         inactivityMap[u._id.toString()] = await getUserInactivityDetails(u);
                     }
                 }
-                res.render('users', { users, user, page: "Suspended Users", inactivityMap })
+                const parentChainMap = await buildParentChainMap(users);
+                res.render('users', { users, user, page: "Suspended Users", inactivityMap, parentChainMap })
             } else {
                 res.redirect('/')
             }

@@ -309,3 +309,67 @@ pm2 reload post-dashboard
 ```
 
 ---
+
+
+
+Default / Admin:
+otherStatus.doctorStatus is null or ""
+otherStatus.supportStatus is null, "", or undefined
+type is not "stockorder"
+
+
+
+
+<!-- Promo Section (Hidden) -->
+        <section class="w-full px-4" style="display: none;">
+            <div class="text-center mb-10">
+                <span
+                    class="inline-block py-1 px-3 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 font-bold tracking-wider uppercase text-xs mb-3">Stay
+                    Connected</span>
+                <h2 class="text-3xl md:text-4xl font-extrabold text-gray-900 dark:text-white">Community Groups</h2>
+            </div>
+
+            <div class="promo-section">
+                <a href="https://chat.whatsapp.com/IC0fkQpBEJkKXD23oGDI4m" target="_blank"
+                    class="promo-card hover:border-green-300">
+                    <img src="/images/bsrf.jpeg" alt="BSRF Promo" class="promo-image">
+                    <div class="promo-content">
+                        <i class="fa-brands fa-whatsapp promo-icon"></i>
+                        <div class="promo-text-wrapper">
+                            <span class="promo-title">BSRF Official Group</span>
+                            <span class="promo-link"><span
+                                    class="text-gray-500 dark:text-slate-400 font-medium mr-1">Join group:</span>
+                                chat.whatsapp.com/IC0fkQpBEJk...</span>
+                        </div>
+                    </div>
+                </a>
+
+                <a href="https://chat.whatsapp.com/IC0fkQpBEJkKXD23oGDI4m" target="_blank"
+                    class="promo-card hover:border-green-300">
+                    <img src="/images/dropshipping.jpeg" alt="Dropshipping Promo" class="promo-image">
+                    <div class="promo-content">
+                        <i class="fa-brands fa-whatsapp promo-icon"></i>
+                        <div class="promo-text-wrapper">
+                            <span class="promo-title">Dropshipping Services</span>
+                            <span class="promo-link"><span
+                                    class="text-gray-500 dark:text-slate-400 font-medium mr-1">Join group:</span>
+                                chat.whatsapp.com/IC0fkQpBEJk...</span>
+                        </div>
+                    </div>
+                </a>
+
+                <a href="https://chat.whatsapp.com/IC0fkQpBEJkKXD23oGDI4m" target="_blank"
+                    class="promo-card hover:border-green-300">
+                    <img src="/images/banking.jpeg" alt="Banking Promo" class="promo-image">
+                    <div class="promo-content">
+                        <i class="fa-brands fa-whatsapp promo-icon"></i>
+                        <div class="promo-text-wrapper">
+                            <span class="promo-title">Banking Services</span>
+                            <span class="promo-link"><span
+                                    class="text-gray-500 dark:text-slate-400 font-medium mr-1">Join group:</span>
+                                chat.whatsapp.com/IC0fkQpBEJk...</span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </section>
