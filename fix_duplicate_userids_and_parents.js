@@ -15,9 +15,42 @@ const PatientForm = require('./src/modals/patientForm');
 const isDryRun = process.argv.includes('--dry-run');
 
 function normState(s) {
-  const val = String(s || '').trim().toLowerCase();
-  if (val === 'orissa') return 'odisha';
-  return val;
+  let val = String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const aliases = {
+    'orissa': 'odisha',
+    'uttrakhand': 'uttarakhand',
+    'uttaranchal': 'uttarakhand',
+    'uttranchal': 'uttarakhand',
+    'chattisgarh': 'chhattisgarh',
+    'maharastra': 'maharashtra',
+    'rajsthan': 'rajasthan',
+    'panjab': 'punjab'
+  };
+  return aliases[val] || val;
+}
+
+function editDistance(a, b) {
+  const m = a.length, n = b.length;
+  const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      dp[i][j] = a[i - 1] === b[j - 1]
+        ? dp[i - 1][j - 1]
+        : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+    }
+  }
+  return dp[m][n];
+}
+
+function isSameState(a, b) {
+  const na = normState(a);
+  const nb = normState(b);
+  if (!na || !nb) return false;
+  if (na === nb) return true;
+  if (na.length >= 6 && nb.length >= 6 && editDistance(na, nb) <= 2) return true;
+  return false;
 }
 
 function isIdIn01To40(idStr) {
@@ -61,8 +94,7 @@ async function run() {
     const childState = normState(u.state);
     if (!childState) continue;
 
-    const currentParentState = currentParent ? normState(currentParent.state) : '';
-    if (currentParent && currentParentState === childState) continue;
+    if (currentParent && isSameState(currentParent.state, u.state)) continue;
 
     // Look for duplicate candidates with same userId (both padded and unpadded)
     const num = parseInt(refStr, 10);
@@ -81,7 +113,7 @@ async function run() {
       uniqueCandidates.push(c);
     }
 
-    const sameStateParent = uniqueCandidates.find(c => normState(c.state) === childState);
+    const sameStateParent = uniqueCandidates.find(c => isSameState(c.state, u.state));
     if (sameStateParent) {
       parentFixCount++;
       console.log(
