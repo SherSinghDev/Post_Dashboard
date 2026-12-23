@@ -1638,15 +1638,20 @@ router.post(
         idProofBack: otherDocument
       });
 
-      // 🧩 Find the last patient entry for this formType
-      const lastUser = await Users.findOne().sort({ createdAt: -1 }).select("userId")
+      // Find the highest numeric userId among singleorder / stockorder users
+      const numericUsers = await Users.find({
+        type: { $in: ['singleorder', 'stockorder'] },
+        userId: { $regex: /^\d+$/ }
+      }).select('userId').lean();
 
-      let nextNumber = 1;
-
-      if (lastUser && lastUser.userId) {
-        const lastNumber = parseInt(lastUser.userId);
-        if (!isNaN(lastNumber)) nextNumber = lastNumber + 1;
+      let maxNumber = 0;
+      for (const u of numericUsers) {
+        const n = parseInt(u.userId, 10);
+        if (!isNaN(n) && n > maxNumber) {
+          maxNumber = n;
+        }
       }
+      const nextNumber = maxNumber + 1;
 
       // 🆔 Format the new register number (formType-XX)
       let userId = `${String(nextNumber).padStart(2, "0")}`;
