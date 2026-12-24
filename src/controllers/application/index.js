@@ -854,6 +854,20 @@ router.put('/rojgaar/update-handling-user/:id', async (req, res) => {
 });
 
 // ===== ROJGAAR WORKER MANAGEMENT (Rojgaar Admin & Admin) =====
+const UNASSIGNED_PENDING_ROJGAAR_FILTER = {
+  assignedTo: null,
+  handlingUser: { $in: ['', null] },
+  assignedToName: { $in: ['', null] },
+  approveStatus: { $in: ['Pending', 'pending', null] }
+};
+
+let rojgaarAssignQueue = Promise.resolve();
+function withRojgaarAssignLock(fn) {
+  const next = rojgaarAssignQueue.then(fn, fn);
+  rojgaarAssignQueue = next.catch(() => {});
+  return next;
+}
+
 router.get('/rojgaar/workers', async (req, res) => {
   if (!req.session.userId) return res.redirect('/auth/login');
   try {
@@ -876,10 +890,7 @@ router.get('/rojgaar/workers', async (req, res) => {
       assignedPending: countMap[String(w._id)] ? countMap[String(w._id)].pending : 0
     }));
 
-    const unassignedPendingCount = await rojgaar.countDocuments({
-      assignedTo: null,
-      approveStatus: { $in: ['Pending', 'pending', null] }
-    });
+    const unassignedPendingCount = await rojgaar.countDocuments(UNASSIGNED_PENDING_ROJGAAR_FILTER);
 
     res.render('rojgaarWorkers', {
       user,
@@ -961,38 +972,54 @@ router.post('/rojgaar/workers/:id/assign', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Please enter a valid number greater than 0.' });
     }
 
-    const unassignedForms = await rojgaar.find({
-      assignedTo: null,
-      approveStatus: { $in: ['Pending', 'pending', null] }
-    })
-      .sort({ createdAt: -1 })
-      .limit(count)
-      .select('_id')
-      .lean();
+    const totalAssigned = await withRojgaarAssignLock(async () => {
+      let assignedSoFar = 0;
+      let attempts = 0;
+      const maxAttempts = 10;
 
-    if (unassignedForms.length === 0) {
+      while (assignedSoFar < count && attempts < maxAttempts) {
+        attempts++;
+        const remaining = count - assignedSoFar;
+        const candidates = await rojgaar.find(UNASSIGNED_PENDING_ROJGAAR_FILTER)
+          .sort({ createdAt: -1, _id: -1 })
+          .limit(remaining)
+          .select('_id')
+          .lean();
+
+        if (candidates.length === 0) break;
+
+        const ids = candidates.map(f => f._id);
+        const updateRes = await rojgaar.updateMany(
+          { _id: { $in: ids }, ...UNASSIGNED_PENDING_ROJGAAR_FILTER },
+          {
+            $set: {
+              assignedTo: worker._id,
+              assignedToName: worker.name,
+              handlingUser: worker.name
+            }
+          }
+        );
+
+        assignedSoFar += updateRes.modifiedCount || 0;
+        if (candidates.length < remaining && (updateRes.modifiedCount || 0) === candidates.length) {
+          break;
+        }
+      }
+
+      return assignedSoFar;
+    });
+
+    if (totalAssigned === 0) {
       return res.status(400).json({
         success: false,
         message: 'No unassigned pending Rojgaar forms available to assign.'
       });
     }
 
-    const ids = unassignedForms.map(f => f._id);
-    await rojgaar.updateMany(
-      { _id: { $in: ids } },
-      {
-        $set: {
-          assignedTo: worker._id,
-          assignedToName: worker.name,
-          handlingUser: worker.name
-        }
-      }
-    );
-
     res.json({
       success: true,
-      assignedCount: ids.length,
-      message: `${ids.length} latest pending Rojgaar form(s) assigned to ${worker.name}.`
+      assignedCount: totalAssigned,
+      message: `${totalAssigned} latest pending Rojgaar form(s) assigned to ${worker.name}.`
     });
   } catch (err) {
     console.error('Error assigning rojgaar data:', err);
