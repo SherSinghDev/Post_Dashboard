@@ -1263,9 +1263,16 @@ router.get('/admin/salary-data', async (req, res) => {
             if (u.referredBy) addToMap(childrenByRefStr, String(u.referredBy).trim(), u);
         }
 
-        // Fetch all non-deleted delivered PatientForms (to compute both current month & all-time counts)
+        const { getSingleOrderPositionTier } = require('../../services/singleOrderCommissionService');
+        const isFieldOfficer = (u) => {
+            const tierInfo = getSingleOrderPositionTier(u && u.position);
+            return Boolean(tierInfo && tierInfo.tier === 'field');
+        };
+
+        // Fetch all non-deleted single-order delivered PatientForms (matching commission eligibility)
         const deliveredPatients = await PatientForm.find({
             isDeleted: { $ne: true },
+            type: { $ne: 'stockorder' },
             'otherStatus.deliveryStatus': { $in: ['delivered', 'Delivered', 'DELIVERED'] }
         }).select('referredBy deliveredDate createdAt').lean();
 
@@ -1290,11 +1297,13 @@ router.get('/admin/salary-data', async (req, res) => {
 
         const getDeliveredCounts = (rootUser) => {
             const visited = new Set([String(rootUser._id)]);
-            const descendantRefKeys = new Set();
+            const fieldOfficerRefKeys = new Set();
 
-            // Include user's own referral keys so directly referred delivered orders are counted
-            if (rootUser.userId) descendantRefKeys.add(String(rootUser.userId).trim());
-            if (rootUser.referralCode) descendantRefKeys.add(String(rootUser.referralCode).trim());
+            // Include user's own referral keys ONLY if they are a Field Officer (matches commission rule)
+            if (isFieldOfficer(rootUser)) {
+                if (rootUser.userId) fieldOfficerRefKeys.add(String(rootUser.userId).trim());
+                if (rootUser.referralCode) fieldOfficerRefKeys.add(String(rootUser.referralCode).trim());
+            }
 
             let currentLevel = [];
             const seedCandidates = [
@@ -1315,8 +1324,10 @@ router.get('/admin/salary-data', async (req, res) => {
             while (currentLevel.length > 0 && level <= 10) {
                 const nextLevel = [];
                 for (const u of currentLevel) {
-                    if (u.userId) descendantRefKeys.add(String(u.userId).trim());
-                    if (u.referralCode) descendantRefKeys.add(String(u.referralCode).trim());
+                    if (isFieldOfficer(u)) {
+                        if (u.userId) fieldOfficerRefKeys.add(String(u.userId).trim());
+                        if (u.referralCode) fieldOfficerRefKeys.add(String(u.referralCode).trim());
+                    }
 
                     const nextCandidates = [
                         ...(childrenByParentId.get(String(u._id)) || []),
@@ -1337,7 +1348,7 @@ router.get('/admin/salary-data', async (req, res) => {
 
             let currentMonth = 0;
             let allTime = 0;
-            for (const rk of descendantRefKeys) {
+            for (const rk of fieldOfficerRefKeys) {
                 currentMonth += deliveredCountByRefKey.get(rk) || 0;
                 allTime += deliveredAllTimeByRefKey.get(rk) || 0;
             }
