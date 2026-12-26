@@ -110,8 +110,16 @@ app.post('/speedbox-webhook', async (req, res) => {
     );
 
     if (/^delivered$/i.test(newStatus) && (updatedPatient?._id || order?.patientId)) {
+      const targetPatientId = updatedPatient?._id || order.patientId;
+      await patientForm.updateOne(
+        {
+          _id: targetPatientId,
+          $or: [{ deliveredDate: null }, { deliveredDate: { $exists: false } }]
+        },
+        { $set: { deliveredDate: new Date() } }
+      );
       const { distributeSingleOrderCommission } = require('./services/singleOrderCommissionService');
-      await distributeSingleOrderCommission(updatedPatient?._id || order.patientId);
+      await distributeSingleOrderCommission(targetPatientId);
     }
 
     return res.status(200).json({ status: true, message: 'Webhook processed' });
