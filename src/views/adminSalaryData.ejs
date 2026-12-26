@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<%- include('./globals/head') %>
+
+<body>
+    <div id="main-wrapper">
+        <%- include('./globals/navHeader') %>
+        <%- include('./globals/header') %>
+        <%- include('./globals/sidebar') %>
+
+        <div class="content-body">
+            <div class="container-fluid">
+                <!-- Header -->
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+                    <div>
+                        <h3 class="mb-1 fw-bold"><i class="fas fa-wallet text-primary me-2"></i>Salary Data (Single Order Users)</h3>
+                        <p class="text-muted mb-0">
+                            Total commission earned, current month (<%= currentMonthLabel %>) delivered orders, and expandable commission history per user.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Summary Cards -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="card mb-0 border-0 shadow-sm">
+                            <div class="card-body d-flex align-items-center justify-content-between">
+                                <div>
+                                    <div class="text-muted small fw-semibold">Single Order Users</div>
+                                    <h3 class="mb-0 fw-bold mt-1"><%= salaryUsers.length %></h3>
+                                </div>
+                                <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                                    <i class="fas fa-users fa-lg"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card mb-0 border-0 shadow-sm">
+                            <div class="card-body d-flex align-items-center justify-content-between">
+                                <div>
+                                    <div class="text-muted small fw-semibold">Total Commission Earned</div>
+                                    <h3 class="mb-0 fw-bold text-success mt-1">&#8377;<%= grandTotalCommission.toLocaleString('en-IN') %></h3>
+                                </div>
+                                <div class="rounded-circle bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                                    <i class="fas fa-rupee-sign fa-lg"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card mb-0 border-0 shadow-sm">
+                            <div class="card-body d-flex align-items-center justify-content-between">
+                                <div>
+                                    <div class="text-muted small fw-semibold">Delivered Orders (<%= currentMonthLabel %>)</div>
+                                    <h3 class="mb-0 fw-bold text-info mt-1"><%= totalCurrentMonthDeliveredAll %></h3>
+                                </div>
+                                <div class="rounded-circle bg-info bg-opacity-10 text-info d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                                    <i class="fas fa-truck-loading fa-lg"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="card mb-3">
+                    <div class="card-body py-3">
+                        <div class="row g-2 align-items-center">
+                            <div class="col-md-5">
+                                <input type="text" id="salarySearchInput" class="form-control" placeholder="Search by User ID, Name, Email, Mobile, Role, State...">
+                            </div>
+                            <div class="col-md-3">
+                                <select id="salaryRoleFilter" class="form-select">
+                                    <option value="">All Positions / Roles</option>
+                                    <% (positionsList || []).forEach(pos => { %>
+                                        <option value="<%= pos.toLowerCase() %>"><%= pos %></option>
+                                    <% }) %>
+                                </select>
+                            </div>
+                            <div class="col-md-4 text-md-end text-muted small">
+                                Showing <strong id="visibleCountDisplay"><%= salaryUsers.length %></strong> of <%= salaryUsers.length %> users
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Table -->
+                <div class="card">
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle" id="salaryDataTable">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>User ID</th>
+                                        <th>Name</th>
+                                        <th>Role / Position</th>
+                                        <th>Email &amp; Mobile</th>
+                                        <th>State / District</th>
+                                        <th class="text-center">Delivered (<%= currentMonthLabel %>)</th>
+                                        <th class="text-end">Total Commission</th>
+                                        <th class="text-center">Commission History</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% if (salaryUsers && salaryUsers.length > 0) { %>
+                                        <% salaryUsers.forEach((u, idx) => { %>
+                                            <% const roleLabel = u.position || u.role || 'N/A'; %>
+                                            <% const searchBlob = [u.userId, u.name, u.email, u.mobile, roleLabel, u.state, u.district].filter(Boolean).join(' ').toLowerCase(); %>
+                                            <tr class="salary-main-row"
+                                                data-id="<%= u._id %>"
+                                                data-search="<%= searchBlob %>"
+                                                data-role="<%= roleLabel.toLowerCase() %>">
+                                                <td class="row-num"><%= idx + 1 %></td>
+                                                <td><span class="badge bg-secondary font-monospace"><%= u.userId || 'N/A' %></span></td>
+                                                <td>
+                                                    <div class="fw-semibold"><%= u.name %></div>
+                                                    <% if (u.isSuspended) { %>
+                                                        <span class="badge bg-danger" style="font-size: 10px;">Suspended</span>
+                                                    <% } %>
+                                                </td>
+                                                <td><span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25"><%= roleLabel %></span></td>
+                                                <td>
+                                                    <div class="small"><%= u.email || '-' %></div>
+                                                    <div class="small text-muted"><%= u.mobile || '-' %></div>
+                                                </td>
+                                                <td>
+                                                    <div class="small"><%= u.state || '-' %></div>
+                                                    <div class="small text-muted"><%= u.district || '-' %></div>
+                                                </td>
+                                                <td class="text-center">
+                                                    <span class="badge bg-info text-dark fs-6 px-3 py-1"><%= u.deliveredCurrentMonth || 0 %></span>
+                                                </td>
+                                                <td class="text-end fw-bold text-success">
+                                                    &#8377;<%= (u.totalCommission || 0).toLocaleString('en-IN') %>
+                                                </td>
+                                                <td class="text-center">
+                                                    <button type="button"
+                                                            class="btn btn-sm btn-outline-primary toggle-history-btn"
+                                                            data-target="subrow-<%= u._id %>"
+                                                            aria-expanded="false">
+                                                        <i class="fas fa-chevron-down me-1 toggle-icon"></i>
+                                                        History (<%= u.commissionHistory ? u.commissionHistory.length : 0 %>)
+                                                    </button>
+                                                </td>
+                                            </tr>
+
+                                            <!-- Expandable Commission History Subtable Row -->
+                                            <tr id="subrow-<%= u._id %>" class="salary-subrow d-none">
+                                                <td colspan="9" class="p-3 bg-light bg-opacity-10">
+                                                    <div class="border rounded p-3" style="background: rgba(15, 23, 42, 0.04);">
+                                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                                            <h6 class="mb-0 fw-bold">
+                                                                <i class="fas fa-history text-primary me-1"></i>
+                                                                Commission History — <%= u.name %> (<%= u.userId || 'N/A' %>)
+                                                            </h6>
+                                                            <span class="badge bg-success">Total: &#8377;<%= (u.totalCommission || 0).toLocaleString('en-IN') %></span>
+                                                        </div>
+
+                                                        <% if (u.commissionHistory && u.commissionHistory.length > 0) { %>
+                                                            <div class="table-responsive">
+                                                                <table class="table table-sm table-bordered mb-0 align-middle">
+                                                                    <thead>
+                                                                        <tr>
+                                                                            <th>#</th>
+                                                                            <th>Date</th>
+                                                                            <th>Patient Name</th>
+                                                                            <th>From User</th>
+                                                                            <th>Position</th>
+                                                                            <th>Type</th>
+                                                                            <th>Step</th>
+                                                                            <th class="text-end">Amount (&#8377;)</th>
+                                                                            <th>Notes</th>
+                                                                        </tr>
+                                                                    </thead>
+                                                                    <tbody>
+                                                                        <% u.commissionHistory.forEach((c, cIdx) => { %>
+                                                                            <tr>
+                                                                                <td><%= cIdx + 1 %></td>
+                                                                                <td><small><%= c.createdAt ? new Date(c.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) : '-' %></small></td>
+                                                                                <td><%= c.patientName || '-' %></td>
+                                                                                <td>
+                                                                                    <%= c.fromUserName || '-' %>
+                                                                                    <% if (c.fromUserDisplayId) { %>
+                                                                                        <small class="text-muted">(<%= c.fromUserDisplayId %>)</small>
+                                                                                    <% } %>
+                                                                                </td>
+                                                                                <td><small><%= c.fromUserPosition || '-' %></small></td>
+                                                                                <td><span class="badge bg-secondary"><%= c.commissionType || 'Order' %></span></td>
+                                                                                <td><%= c.step ? `Step ${c.step}` : '-' %></td>
+                                                                                <td class="text-end fw-semibold text-success">&#8377;<%= (c.commissionAmount || 0).toLocaleString('en-IN') %></td>
+                                                                                <td><small class="text-muted"><%= c.notes || '-' %></small></td>
+                                                                            </tr>
+                                                                        <% }) %>
+                                                                    </tbody>
+                                                                </table>
+                                                            </div>
+                                                        <% } else { %>
+                                                            <div class="text-muted small py-2 text-center">
+                                                                No commission history found for this user.
+                                                            </div>
+                                                        <% } %>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        <% }) %>
+                                    <% } else { %>
+                                        <tr>
+                                            <td colspan="9" class="text-center text-muted py-4">No Single Order users found.</td>
+                                        </tr>
+                                    <% } %>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/vendor/global/global.min.js"></script>
+    <script src="/js/custom.js"></script>
+    <script src="/js/deznav-init.js"></script>
+    <script>
+        $(document).on('click', '.toggle-history-btn', function () {
+            const btn = $(this);
+            const targetId = btn.attr('data-target');
+            const subrow = $(`#${targetId}`);
+            const icon = btn.find('.toggle-icon');
+
+            const isHidden = subrow.hasClass('d-none');
+            subrow.toggleClass('d-none', !isHidden);
+            btn.attr('aria-expanded', isHidden ? 'true' : 'false');
+            icon.toggleClass('fa-chevron-down', !isHidden).toggleClass('fa-chevron-up', isHidden);
+        });
+
+        function applySalaryFilters() {
+            const q = ($('#salarySearchInput').val() || '').trim().toLowerCase();
+            const roleFilter = ($('#salaryRoleFilter').val() || '').trim().toLowerCase();
+            let visible = 0;
+
+            $('.salary-main-row').each(function () {
+                const row = $(this);
+                const id = row.attr('data-id');
+                const searchBlob = row.attr('data-search') || '';
+                const role = row.attr('data-role') || '';
+
+                const matchQuery = !q || searchBlob.includes(q);
+                const matchRole = !roleFilter || role === roleFilter;
+                const show = matchQuery && matchRole;
+
+                row.toggle(show);
+                if (!show) {
+                    $(`#subrow-${id}`).addClass('d-none');
+                    const btn = row.find('.toggle-history-btn');
+                    btn.attr('aria-expanded', 'false');
+                    btn.find('.toggle-icon').removeClass('fa-chevron-up').addClass('fa-chevron-down');
+                }
+                if (show) {
+                    visible++;
+                    row.find('.row-num').text(visible);
+                }
+            });
+
+            $('#visibleCountDisplay').text(visible);
+        }
+
+        $('#salarySearchInput').on('input', applySalaryFilters);
+        $('#salaryRoleFilter').on('change', applySalaryFilters);
+    </script>
+</body>
+</html>

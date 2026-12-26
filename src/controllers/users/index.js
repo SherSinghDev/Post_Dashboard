@@ -1207,4 +1207,166 @@ router.post('/resend-salary-email/:id', async (req, res) => {
     }
 });
 
+// Admin: Salary Data (Single Order Users Total Commission, Current Month Delivered Orders & Commission History Subtable)
+router.get('/admin/salary-data', async (req, res) => {
+    if (!req.session.userId) return res.redirect('/auth/login');
+    try {
+        const user = await Users.findOne({ _id: req.session.userId });
+        if (!user || user.role !== 'Admin') {
+            return res.redirect('/auth/login');
+        }
+
+        const CommissionHistory = require('../../modals/commissionHistory');
+        const PatientForm = require('../../modals/patientForm');
+
+        const singleOrderUsers = await Users.find({
+            type: { $regex: /^singleorder$/i },
+            role: { $ne: 'Admin' }
+        })
+            .select('_id userId name email mobile position role state district city parentUser referredBy referralCode isSuspended createdAt')
+            .sort({ createdAt: -1 })
+            .lean();
+
+        const userIds = singleOrderUsers.map(u => u._id);
+
+        // 1. Fetch all CommissionHistory entries for these singleorder users
+        const allCommissions = userIds.length > 0
+            ? await CommissionHistory.find({ recipientId: { $in: userIds } }).sort({ createdAt: -1 }).lean()
+            : [];
+
+        const commByUserId = new Map();
+        for (const c of allCommissions) {
+            const key = String(c.recipientId);
+            if (!commByUserId.has(key)) commByUserId.set(key, []);
+            commByUserId.get(key).push(c);
+        }
+
+        // 2. Build active singleorder network graph for current-month delivered orders (matches singleOrderNetworkService)
+        const now = new Date();
+        const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        const currentMonthLabel = now.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+
+        const activeSingleOrderUsers = singleOrderUsers.filter(u => !u.isSuspended);
+        const childrenByParentId = new Map();
+        const childrenByRefStr = new Map();
+
+        const addToMap = (map, key, val) => {
+            if (!key) return;
+            const k = String(key);
+            if (!map.has(k)) map.set(k, []);
+            map.get(k).push(val);
+        };
+
+        for (const u of activeSingleOrderUsers) {
+            if (u.parentUser) addToMap(childrenByParentId, String(u.parentUser), u);
+            if (u.referredBy) addToMap(childrenByRefStr, String(u.referredBy).trim(), u);
+        }
+
+        // Fetch non-deleted delivered PatientForms created from start of current month (with slight buffer for TZ)
+        const bufferStart = new Date(monthStart.getTime() - 24 * 60 * 60 * 1000);
+        const deliveredPatients = await PatientForm.find({
+            isDeleted: { $ne: true },
+            'otherStatus.deliveryStatus': { $in: ['delivered', 'Delivered', 'DELIVERED'] },
+            createdAt: { $gte: bufferStart }
+        }).select('referredBy createdAt').lean();
+
+        const deliveredCountByRefKey = new Map();
+        let totalCurrentMonthDeliveredAll = 0;
+
+        for (const p of deliveredPatients) {
+            const pDate = p.createdAt ? new Date(p.createdAt) : new Date();
+            const ym = `${pDate.getFullYear()}-${String(pDate.getMonth() + 1).padStart(2, '0')}`;
+            if (ym !== currentMonthKey) continue;
+            totalCurrentMonthDeliveredAll++;
+            const refKey = p.referredBy ? String(p.referredBy).trim() : '';
+            if (refKey) {
+                deliveredCountByRefKey.set(refKey, (deliveredCountByRefKey.get(refKey) || 0) + 1);
+            }
+        }
+
+        const getCurrentMonthDeliveredCount = (rootUser) => {
+            const visited = new Set([String(rootUser._id)]);
+            let currentLevel = [];
+
+            const seedCandidates = [
+                ...(childrenByParentId.get(String(rootUser._id)) || []),
+                ...(rootUser.userId ? (childrenByRefStr.get(String(rootUser.userId).trim()) || []) : []),
+                ...(rootUser.referralCode ? (childrenByRefStr.get(String(rootUser.referralCode).trim()) || []) : [])
+            ];
+
+            for (const c of seedCandidates) {
+                const cid = String(c._id);
+                if (!visited.has(cid)) {
+                    visited.add(cid);
+                    currentLevel.push(c);
+                }
+            }
+
+            const descendantRefKeys = new Set();
+            let level = 1;
+            while (currentLevel.length > 0 && level <= 10) {
+                const nextLevel = [];
+                for (const u of currentLevel) {
+                    if (u.userId) descendantRefKeys.add(String(u.userId).trim());
+                    if (u.referralCode) descendantRefKeys.add(String(u.referralCode).trim());
+
+                    const nextCandidates = [
+                        ...(childrenByParentId.get(String(u._id)) || []),
+                        ...(u.userId ? (childrenByRefStr.get(String(u.userId).trim()) || []) : []),
+                        ...(u.referralCode ? (childrenByRefStr.get(String(u.referralCode).trim()) || []) : [])
+                    ];
+                    for (const nc of nextCandidates) {
+                        const ncid = String(nc._id);
+                        if (!visited.has(ncid)) {
+                            visited.add(ncid);
+                            nextLevel.push(nc);
+                        }
+                    }
+                }
+                currentLevel = nextLevel;
+                level++;
+            }
+
+            let count = 0;
+            for (const rk of descendantRefKeys) {
+                count += deliveredCountByRefKey.get(rk) || 0;
+            }
+            return count;
+        };
+
+        let grandTotalCommission = 0;
+        const salaryUsers = singleOrderUsers.map(u => {
+            const history = commByUserId.get(String(u._id)) || [];
+            const totalCommission = history.reduce((sum, item) => sum + (Number(item.commissionAmount) || 0), 0);
+            grandTotalCommission += totalCommission;
+            const deliveredCurrentMonth = getCurrentMonthDeliveredCount(u);
+
+            return {
+                ...u,
+                totalCommission,
+                commissionHistory: history,
+                deliveredCurrentMonth
+            };
+        });
+
+        const positionsList = Array.from(
+            new Set(salaryUsers.map(u => (u.position || u.role || '').trim()).filter(Boolean))
+        ).sort();
+
+        res.render('adminSalaryData', {
+            user,
+            page: 'Salary Data',
+            salaryUsers,
+            positionsList,
+            currentMonthLabel,
+            grandTotalCommission,
+            totalCurrentMonthDeliveredAll
+        });
+    } catch (error) {
+        console.error('Error loading admin salary data:', error);
+        res.status(500).send('Error loading Salary Data');
+    }
+});
+
 module.exports = router;
