@@ -1263,32 +1263,40 @@ router.get('/admin/salary-data', async (req, res) => {
             if (u.referredBy) addToMap(childrenByRefStr, String(u.referredBy).trim(), u);
         }
 
-        // Fetch non-deleted delivered PatientForms created from start of current month (with slight buffer for TZ)
-        const bufferStart = new Date(monthStart.getTime() - 24 * 60 * 60 * 1000);
+        // Fetch all non-deleted delivered PatientForms (to compute both current month & all-time counts)
         const deliveredPatients = await PatientForm.find({
             isDeleted: { $ne: true },
-            'otherStatus.deliveryStatus': { $in: ['delivered', 'Delivered', 'DELIVERED'] },
-            createdAt: { $gte: bufferStart }
+            'otherStatus.deliveryStatus': { $in: ['delivered', 'Delivered', 'DELIVERED'] }
         }).select('referredBy createdAt').lean();
 
         const deliveredCountByRefKey = new Map();
+        const deliveredAllTimeByRefKey = new Map();
         let totalCurrentMonthDeliveredAll = 0;
 
         for (const p of deliveredPatients) {
             const pDate = p.createdAt ? new Date(p.createdAt) : new Date();
             const ym = `${pDate.getFullYear()}-${String(pDate.getMonth() + 1).padStart(2, '0')}`;
-            if (ym !== currentMonthKey) continue;
-            totalCurrentMonthDeliveredAll++;
             const refKey = p.referredBy ? String(p.referredBy).trim() : '';
             if (refKey) {
-                deliveredCountByRefKey.set(refKey, (deliveredCountByRefKey.get(refKey) || 0) + 1);
+                deliveredAllTimeByRefKey.set(refKey, (deliveredAllTimeByRefKey.get(refKey) || 0) + 1);
+            }
+            if (ym === currentMonthKey) {
+                totalCurrentMonthDeliveredAll++;
+                if (refKey) {
+                    deliveredCountByRefKey.set(refKey, (deliveredCountByRefKey.get(refKey) || 0) + 1);
+                }
             }
         }
 
-        const getCurrentMonthDeliveredCount = (rootUser) => {
+        const getDeliveredCounts = (rootUser) => {
             const visited = new Set([String(rootUser._id)]);
-            let currentLevel = [];
+            const descendantRefKeys = new Set();
 
+            // Include user's own referral keys so directly referred delivered orders are counted
+            if (rootUser.userId) descendantRefKeys.add(String(rootUser.userId).trim());
+            if (rootUser.referralCode) descendantRefKeys.add(String(rootUser.referralCode).trim());
+
+            let currentLevel = [];
             const seedCandidates = [
                 ...(childrenByParentId.get(String(rootUser._id)) || []),
                 ...(rootUser.userId ? (childrenByRefStr.get(String(rootUser.userId).trim()) || []) : []),
@@ -1303,7 +1311,6 @@ router.get('/admin/salary-data', async (req, res) => {
                 }
             }
 
-            const descendantRefKeys = new Set();
             let level = 1;
             while (currentLevel.length > 0 && level <= 10) {
                 const nextLevel = [];
@@ -1328,11 +1335,13 @@ router.get('/admin/salary-data', async (req, res) => {
                 level++;
             }
 
-            let count = 0;
+            let currentMonth = 0;
+            let allTime = 0;
             for (const rk of descendantRefKeys) {
-                count += deliveredCountByRefKey.get(rk) || 0;
+                currentMonth += deliveredCountByRefKey.get(rk) || 0;
+                allTime += deliveredAllTimeByRefKey.get(rk) || 0;
             }
-            return count;
+            return { currentMonth, allTime };
         };
 
         let grandTotalCommission = 0;
@@ -1340,13 +1349,14 @@ router.get('/admin/salary-data', async (req, res) => {
             const history = commByUserId.get(String(u._id)) || [];
             const totalCommission = history.reduce((sum, item) => sum + (Number(item.commissionAmount) || 0), 0);
             grandTotalCommission += totalCommission;
-            const deliveredCurrentMonth = getCurrentMonthDeliveredCount(u);
+            const { currentMonth: deliveredCurrentMonth, allTime: deliveredAllTime } = getDeliveredCounts(u);
 
             return {
                 ...u,
                 totalCommission,
                 commissionHistory: history,
-                deliveredCurrentMonth
+                deliveredCurrentMonth,
+                deliveredAllTime
             };
         });
 
