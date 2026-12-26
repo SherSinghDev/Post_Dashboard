@@ -67,16 +67,21 @@
                 <div class="card mb-3">
                     <div class="card-body py-3">
                         <div class="row g-2 align-items-center">
-                            <div class="col-md-5">
+                            <div class="col-md-4">
                                 <input type="text" id="salarySearchInput" class="form-control" placeholder="Search by User ID, Name, Email, Mobile, Role, State...">
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <select id="salaryRoleFilter" class="form-select" aria-label="Filter by Role or Position">
                                     <option value="">All Roles / Positions</option>
                                     <% (positionsList || []).forEach(pos => { %>
                                         <option value="<%= pos.trim().toLowerCase() %>"><%= pos %></option>
                                     <% }) %>
                                 </select>
+                            </div>
+                            <div class="col-md-2">
+                                <button type="button" id="nonZeroSalaryBtn" class="btn w-100 fw-semibold" style="border: 1px solid rgba(34, 197, 94, 0.45); color: #4ade80; background: rgba(34, 197, 94, 0.08); font-size: 13px; padding: 9px 10px;">
+                                    <i class="fas fa-filter me-1"></i> Non-Zero Only
+                                </button>
                             </div>
                             <div class="col-md-3 text-md-end small" style="color: #94a3b8;">
                                 Showing <strong id="visibleCountDisplay" style="color: #f8fafc;"><%= salaryUsers.length %></strong> of <%= salaryUsers.length %> users
@@ -111,7 +116,8 @@
                                             <tr class="salary-main-row"
                                                 data-id="<%= u._id %>"
                                                 data-search="<%= searchBlob %>"
-                                                data-role="<%= roleLabel.toLowerCase() %>">
+                                                data-role="<%= roleLabel.toLowerCase() %>"
+                                                data-commission="<%= Number(u.totalCommission || 0) %>">
                                                 <td class="row-num"><%= idx + 1 %></td>
                                                 <td><span class="badge bg-secondary font-monospace"><%= u.userId || 'N/A' %></span></td>
                                                 <td>
@@ -242,6 +248,21 @@
             icon.toggleClass('fa-chevron-down', !isHidden).toggleClass('fa-chevron-up', isHidden);
         });
 
+        let nonZeroOnly = false;
+
+        $('#nonZeroSalaryBtn').on('click', function () {
+            nonZeroOnly = !nonZeroOnly;
+            const btn = $(this);
+            if (nonZeroOnly) {
+                btn.css({ background: '#16a34a', color: '#ffffff', borderColor: '#16a34a' });
+                btn.html('<i class="fas fa-check-circle me-1"></i> Non-Zero Only');
+            } else {
+                btn.css({ background: 'rgba(34, 197, 94, 0.08)', color: '#4ade80', borderColor: 'rgba(34, 197, 94, 0.45)' });
+                btn.html('<i class="fas fa-filter me-1"></i> Non-Zero Only');
+            }
+            applySalaryFilters();
+        });
+
         function applySalaryFilters() {
             const q = ($('#salarySearchInput').val() || '').trim().toLowerCase();
             const roleFilter = ($('#salaryRoleFilter').val() || '').trim().toLowerCase();
@@ -252,10 +273,12 @@
                 const id = row.attr('data-id');
                 const searchBlob = row.attr('data-search') || '';
                 const role = row.attr('data-role') || '';
+                const comm = Number(row.attr('data-commission') || 0);
 
                 const matchQuery = !q || searchBlob.includes(q);
                 const matchRole = !roleFilter || role === roleFilter;
-                const show = matchQuery && matchRole;
+                const matchNonZero = !nonZeroOnly || comm > 0;
+                const show = matchQuery && matchRole && matchNonZero;
 
                 row.toggle(show);
                 if (!show) {
