@@ -1586,6 +1586,13 @@ router.post(
       )
 
       if (deliveryStatus && /^delivered$/i.test(deliveryStatus.trim())) {
+        await PatientForm.updateOne(
+          {
+            _id: req.params.id,
+            $or: [{ deliveredDate: null }, { deliveredDate: { $exists: false } }]
+          },
+          { $set: { deliveredDate: new Date() } }
+        );
         const { distributeSingleOrderCommission } = require('../../services/singleOrderCommissionService');
         await distributeSingleOrderCommission(req.params.id);
       }

@@ -257,7 +257,7 @@ async function getSingleOrderDescendantNetwork(currentUser) {
 
         if (isDelivered) {
             deliveredPatients++;
-            const pDate = p.createdAt ? new Date(p.createdAt) : new Date();
+            const pDate = p.deliveredDate ? new Date(p.deliveredDate) : (p.createdAt ? new Date(p.createdAt) : new Date());
             const ym = `${pDate.getFullYear()}-${String(pDate.getMonth() + 1).padStart(2, '0')}`;
             deliveredByMonth[ym] = (deliveredByMonth[ym] || 0) + 1;
             if (ym === currentMonthKey) {

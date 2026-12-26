@@ -1267,14 +1267,14 @@ router.get('/admin/salary-data', async (req, res) => {
         const deliveredPatients = await PatientForm.find({
             isDeleted: { $ne: true },
             'otherStatus.deliveryStatus': { $in: ['delivered', 'Delivered', 'DELIVERED'] }
-        }).select('referredBy createdAt').lean();
+        }).select('referredBy deliveredDate createdAt').lean();
 
         const deliveredCountByRefKey = new Map();
         const deliveredAllTimeByRefKey = new Map();
         let totalCurrentMonthDeliveredAll = 0;
 
         for (const p of deliveredPatients) {
-            const pDate = p.createdAt ? new Date(p.createdAt) : new Date();
+            const pDate = p.deliveredDate ? new Date(p.deliveredDate) : (p.createdAt ? new Date(p.createdAt) : new Date());
             const ym = `${pDate.getFullYear()}-${String(pDate.getMonth() + 1).padStart(2, '0')}`;
             const refKey = p.referredBy ? String(p.referredBy).trim() : '';
             if (refKey) {

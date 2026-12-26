@@ -1045,6 +1045,13 @@ router.get('/allorders', async (req, res) => {
                 );
 
                 if (or.orderStatus && /^delivered$/i.test(String(or.orderStatus).trim())) {
+                    await patientForm.updateOne(
+                        {
+                            _id: or.patientId,
+                            $or: [{ deliveredDate: null }, { deliveredDate: { $exists: false } }]
+                        },
+                        { $set: { deliveredDate: new Date() } }
+                    );
                     const { distributeSingleOrderCommission } = require('../../services/singleOrderCommissionService');
                     await distributeSingleOrderCommission(or.patientId);
                 }
@@ -1218,6 +1225,13 @@ router.get('/allorders', async (req, res) => {
                 );
 
                 if (status && /^delivered$/i.test(String(status).trim())) {
+                    await patientForm.updateOne(
+                        {
+                            _id: order.patientId,
+                            $or: [{ deliveredDate: null }, { deliveredDate: { $exists: false } }]
+                        },
+                        { $set: { deliveredDate: new Date() } }
+                    );
                     const { distributeSingleOrderCommission } = require('../../services/singleOrderCommissionService');
                     await distributeSingleOrderCommission(order.patientId);
                 }
@@ -1967,6 +1981,13 @@ router.get('/details/:awb', async (req, res) => {
             );
 
             if (status && /^delivered$/i.test(String(status).trim())) {
+                await patientForm.updateOne(
+                    {
+                        _id: order.patientId,
+                        $or: [{ deliveredDate: null }, { deliveredDate: { $exists: false } }]
+                    },
+                    { $set: { deliveredDate: new Date() } }
+                );
                 const { distributeSingleOrderCommission } = require('../../services/singleOrderCommissionService');
                 await distributeSingleOrderCommission(order.patientId);
             }

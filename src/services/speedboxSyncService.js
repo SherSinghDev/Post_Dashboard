@@ -67,16 +67,26 @@ async function syncSpeedboxDeliveryStatuses(records) {
                 }
 
                 // Persist to PatientForm & patientOrder
+                const isDeliveredNow = /^delivered$/i.test(String(latestStatus).trim());
                 await PatientForm.updateMany(
                     { 'otherStatus.trackingIdStatus': awb },
                     { $set: { 'otherStatus.deliveryStatus': latestStatus } }
                 );
+                if (isDeliveredNow) {
+                    await PatientForm.updateMany(
+                        {
+                            'otherStatus.trackingIdStatus': awb,
+                            $or: [{ deliveredDate: null }, { deliveredDate: { $exists: false } }]
+                        },
+                        { $set: { deliveredDate: new Date() } }
+                    );
+                }
                 await patientOrder.updateMany(
                     { awb_number: awb },
                     { $set: { orderStatus: latestStatus } }
                 );
 
-                if (/^delivered$/i.test(String(latestStatus).trim())) {
+                if (isDeliveredNow) {
                     const { distributeSingleOrderCommission } = require('./singleOrderCommissionService');
                     for (const r of recs) {
                         if (r._id) {
