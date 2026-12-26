@@ -68,6 +68,18 @@
                                                     <option value="Field officer">Field officer</option>
                                                 </select>
                                             </div>
+                                            <div class="col-md-6 position-relative">
+                                                <label class="mb-1"><strong>State*</strong></label>
+                                                <input type="hidden" name="state" id="rojgaarStateValue" required>
+                                                <div class="dropdown w-100" id="rojgaarStateWrapper">
+                                                    <input type="text" id="rojgaarStateSearch" class="form-control" placeholder="Search & select state..." autocomplete="off" style="padding-block: 11px;">
+                                                    <div id="rojgaarStateMenu" class="border rounded bg-white shadow-sm w-100 mt-1" style="display: none; position: absolute; z-index: 1050; max-height: 220px; overflow-y: auto;">
+                                                        <% (typeof indianStates !== 'undefined' ? indianStates : []).forEach(function(st) { %>
+                                                            <button type="button" class="dropdown-item text-start py-2 px-3 state-option" data-value="<%= st %>"><%= st %></button>
+                                                        <% }); %>
+                                                    </div>
+                                                </div>
+                                            </div>
                                         </div>
 
                                         <div class="mb-3">
@@ -125,6 +137,47 @@
 
 
     <script>
+        (function () {
+            const $stateSearch = $('#rojgaarStateSearch');
+            const $stateValue = $('#rojgaarStateValue');
+            const $stateMenu = $('#rojgaarStateMenu');
+
+            function filterStates(query) {
+                const q = (query || '').trim().toLowerCase();
+                let visibleCount = 0;
+                $stateMenu.find('.state-option').each(function () {
+                    const txt = $(this).text().toLowerCase();
+                    const match = !q || txt.includes(q);
+                    $(this).toggle(match);
+                    if (match) visibleCount++;
+                });
+                $stateMenu.toggle(visibleCount > 0);
+            }
+
+            $stateSearch.on('focus click', function () {
+                filterStates($stateValue.val() === $(this).val() ? '' : $(this).val());
+                $stateMenu.show();
+            });
+
+            $stateSearch.on('input', function () {
+                $stateValue.val('');
+                filterStates($(this).val());
+            });
+
+            $stateMenu.on('click', '.state-option', function () {
+                const val = $(this).data('value');
+                $stateValue.val(val);
+                $stateSearch.val(val);
+                $stateMenu.hide();
+            });
+
+            $(document).on('click', function (e) {
+                if (!$(e.target).closest('#rojgaarStateWrapper').length) {
+                    $stateMenu.hide();
+                }
+            });
+        })();
+
         $('#isExperienced').change(function() {
             if ($(this).val() === 'true') {
                 $('#experienceSection').show();
@@ -171,7 +224,11 @@
 
             if (!isValid) {
                 Swal.fire("Please fill all required fields");
-                firstEmptyField.focus();
+                if (firstEmptyField && firstEmptyField.attr('id') === 'rojgaarStateValue') {
+                    $('#rojgaarStateSearch').focus();
+                } else if (firstEmptyField) {
+                    firstEmptyField.focus();
+                }
                 return;
             }
 

@@ -302,10 +302,11 @@ Whenever you push changes to GitHub, run these commands to update your live serv
 root : ssh root@203.57.85.105
 password : lTbWxjghWvFE3MRl
 
-cd /var/www/Post_Dashboard
-git pull origin main
-npm install --production
-pm2 reload post-dashboard
+cd /var/www/Post_Dashboard &&
+git pull origin main &&
+pm2 reload post-dashboard &&
+npm install --production &&
+
 ```
 
 ---

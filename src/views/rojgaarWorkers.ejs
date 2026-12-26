@@ -14,13 +14,16 @@
                     <div>
                         <h3 class="mb-1 fw-bold">Rojgaar Worker Management</h3>
                         <p class="text-muted mb-0">
-                            Create &amp; manage Rojgaar Workers and assign pending Rojgaar Sathi form data.
+                            Create &amp; manage Rojgaar Workers and assign Indian States so each worker sees only their assigned state's Rojgaar forms.
                         </p>
                     </div>
                     <div class="d-flex align-items-center gap-2 flex-wrap">
                         <span class="d-inline-flex align-items-center fw-semibold" style="background: rgba(56, 189, 248, 0.14); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 10px; padding: 7px 14px; font-size: 13px;">
                             <i class="fas fa-inbox me-2"></i> Unassigned Pending Forms: <strong class="ms-1 text-white"><%= unassignedPendingCount %></strong>
                         </span>
+                        <button type="button" id="clear-all-assignments-btn" class="btn btn-outline-warning btn-sm">
+                            <i class="fas fa-eraser me-1"></i> Clear All Assignments
+                        </button>
                         <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#createWorkerModal">
                             <i class="fas fa-user-plus me-1"></i> Add Rojgaar Worker
                         </button>
@@ -39,7 +42,8 @@
                                         <th>Name</th>
                                         <th>Email</th>
                                         <th>Mobile</th>
-                                        <th class="text-center">Assigned Forms</th>
+                                        <th>Assigned States</th>
+                                        <th class="text-center">Matched Forms</th>
                                         <th>Created</th>
                                         <th class="text-end">Actions</th>
                                     </tr>
@@ -53,6 +57,17 @@
                                                 <td class="fw-semibold"><%= w.name %></td>
                                                 <td><%= w.email %></td>
                                                 <td><%= w.mobile || '-' %></td>
+                                                <td style="max-width: 260px;">
+                                                    <% if (w.assignedStates && w.assignedStates.length > 0) { %>
+                                                        <div class="d-flex flex-wrap gap-1">
+                                                            <% w.assignedStates.forEach(st => { %>
+                                                                <span class="badge bg-info text-dark"><%= st %></span>
+                                                            <% }) %>
+                                                        </div>
+                                                    <% } else { %>
+                                                        <span class="badge bg-light text-muted border">Not Assigned</span>
+                                                    <% } %>
+                                                </td>
                                                 <td class="text-center">
                                                     <span class="badge bg-primary"><%= w.assignedTotal || 0 %> Total</span>
                                                     <span class="badge bg-warning text-dark"><%= w.assignedPending || 0 %> Pending</span>
@@ -61,10 +76,14 @@
                                                 <td class="text-end">
                                                     <div class="d-inline-flex gap-1">
                                                         <button type="button"
-                                                                class="btn btn-sm btn-success open-assign-modal-btn"
+                                                                class="btn btn-sm btn-outline-primary edit-worker-btn"
                                                                 data-id="<%= w._id %>"
-                                                                data-name="<%= w.name %>">
-                                                            <i class="fas fa-tasks me-1"></i> Assign Rojgaar Data
+                                                                data-name="<%= w.name %>"
+                                                                data-email="<%= w.email %>"
+                                                                data-mobile="<%= w.mobile || '' %>"
+                                                                data-states="<%= JSON.stringify(w.assignedStates || []) %>"
+                                                                title="Edit Worker & States">
+                                                            <i class="fas fa-edit me-1"></i> Edit
                                                         </button>
                                                         <button type="button"
                                                                 class="btn btn-sm btn-outline-danger delete-worker-btn"
@@ -78,7 +97,7 @@
                                         <% }) %>
                                     <% } else { %>
                                         <tr>
-                                            <td colspan="8" class="text-center text-muted py-4">
+                                            <td colspan="9" class="text-center text-muted py-4">
                                                 No Rojgaar Workers created yet. Click "Add Rojgaar Worker" to create one.
                                             </td>
                                         </tr>
@@ -118,6 +137,18 @@
                             <label class="form-label fw-semibold">Password *</label>
                             <input type="password" name="password" class="form-control" placeholder="Enter login password" required>
                         </div>
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold">Assigned States</label>
+                            <input type="text" class="form-control form-control-sm mb-2 state-picker-search" data-target="create-states-list" placeholder="Search Indian states...">
+                            <div id="create-states-list" class="border rounded p-2" style="max-height: 190px; overflow-y: auto;">
+                                <% (indianStates || []).forEach(st => { %>
+                                    <div class="form-check state-check-item">
+                                        <input class="form-check-input create-state-checkbox" type="checkbox" value="<%= st %>" id="create-st-<%= st.replace(/[^a-zA-Z0-9]/g, '_') %>">
+                                        <label class="form-check-label" for="create-st-<%= st.replace(/[^a-zA-Z0-9]/g, '_') %>"><%= st %></label>
+                                    </div>
+                                <% }) %>
+                            </div>
+                        </div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -128,30 +159,49 @@
         </div>
     </div>
 
-    <!-- Assign Rojgaar Data Modal -->
-    <div class="modal fade" id="assignRojgaarModal" tabindex="-1" aria-hidden="true">
+    <!-- Edit Rojgaar Worker Modal -->
+    <div class="modal fade" id="editWorkerModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-                <form id="assign-rojgaar-form">
+                <form id="edit-worker-form">
                     <div class="modal-header">
-                        <h5 class="modal-title fw-bold"><i class="fas fa-tasks me-2 text-success"></i>Assign Rojgaar Data</h5>
+                        <h5 class="modal-title fw-bold"><i class="fas fa-user-edit me-2 text-primary"></i>Edit Rojgaar Worker</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        <input type="hidden" id="assign-worker-id">
-                        <p class="mb-3">
-                            Assigning latest unassigned <strong>Pending</strong> Rojgaar forms to:
-                            <strong id="assign-worker-name" class="text-primary"></strong>
-                        </p>
+                        <input type="hidden" id="edit-worker-id">
                         <div class="mb-3">
-                            <label class="form-label fw-semibold">Number of Forms to Assign *</label>
-                            <input type="number" id="assign-count-input" class="form-control" min="1" max="5000" placeholder="e.g. 50" required>
-                            <small class="text-muted">Available unassigned pending forms: <strong><%= unassignedPendingCount %></strong></small>
+                            <label class="form-label fw-semibold">Full Name *</label>
+                            <input type="text" id="edit-worker-name" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Email ID *</label>
+                            <input type="email" id="edit-worker-email" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Mobile Number</label>
+                            <input type="tel" id="edit-worker-mobile" class="form-control" placeholder="10-digit mobile number">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">New Password <small class="text-muted">(leave blank to keep current)</small></label>
+                            <input type="password" id="edit-worker-password" class="form-control" placeholder="Optional new password">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold">Assigned States</label>
+                            <input type="text" class="form-control form-control-sm mb-2 state-picker-search" data-target="edit-states-list" placeholder="Search Indian states...">
+                            <div id="edit-states-list" class="border rounded p-2" style="max-height: 190px; overflow-y: auto;">
+                                <% (indianStates || []).forEach(st => { %>
+                                    <div class="form-check state-check-item">
+                                        <input class="form-check-input edit-state-checkbox" type="checkbox" value="<%= st %>" id="edit-st-<%= st.replace(/[^a-zA-Z0-9]/g, '_') %>">
+                                        <label class="form-check-label" for="edit-st-<%= st.replace(/[^a-zA-Z0-9]/g, '_') %>"><%= st %></label>
+                                    </div>
+                                <% }) %>
+                            </div>
                         </div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" id="assign-submit-btn" class="btn btn-success">Assign Forms</button>
+                        <button type="submit" id="edit-worker-submit-btn" class="btn btn-primary">Save Changes</button>
                     </div>
                 </form>
             </div>
@@ -163,6 +213,15 @@
     <script src="/js/deznav-init.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert2/11.23.0/sweetalert2.min.js"></script>
     <script>
+        $(document).on('input', '.state-picker-search', function () {
+            const q = $(this).val().trim().toLowerCase();
+            const targetId = $(this).data('target');
+            $(`#${targetId} .state-check-item`).each(function () {
+                const label = $(this).text().trim().toLowerCase();
+                $(this).toggle(!q || label.includes(q));
+            });
+        });
+
         document.getElementById('create-worker-form')?.addEventListener('submit', async function (e) {
             e.preventDefault();
             const form = e.target;
@@ -172,6 +231,8 @@
             btn.disabled = true;
             btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Creating...';
 
+            const assignedStates = Array.from(document.querySelectorAll('.create-state-checkbox:checked')).map(el => el.value);
+
             try {
                 const res = await fetch('/applications/rojgaar/workers', {
                     method: 'POST',
@@ -180,12 +241,13 @@
                         name: form.name.value.trim(),
                         email: form.email.value.trim(),
                         mobile: form.mobile.value.trim(),
-                        password: form.password.value
+                        password: form.password.value,
+                        assignedStates
                     })
                 });
                 const data = await res.json();
                 if (data.success) {
-                    Swal.fire({ icon: 'success', title: 'Created!', text: data.message, timer: 1400, showConfirmButton: false })
+                    Swal.fire({ icon: 'success', title: 'Created!', text: data.message, timer: 1600, showConfirmButton: false })
                         .then(() => window.location.reload());
                 } else {
                     Swal.fire('Error', data.message || 'Failed to create worker', 'error');
@@ -198,44 +260,89 @@
             }
         });
 
-        $(document).on('click', '.open-assign-modal-btn', function () {
-            const id = $(this).attr('data-id');
-            const name = $(this).attr('data-name');
-            $('#assign-worker-id').val(id);
-            $('#assign-worker-name').text(name);
-            $('#assign-count-input').val('');
-            $('#assignRojgaarModal').modal('show');
+        $(document).on('click', '.edit-worker-btn', function () {
+            const btn = $(this);
+            const id = btn.attr('data-id');
+            const name = btn.attr('data-name') || '';
+            const email = btn.attr('data-email') || '';
+            const mobile = btn.attr('data-mobile') || '';
+            let states = [];
+            try { states = JSON.parse(btn.attr('data-states') || '[]'); } catch (e) { states = []; }
+
+            $('#edit-worker-id').val(id);
+            $('#edit-worker-name').val(name);
+            $('#edit-worker-email').val(email);
+            $('#edit-worker-mobile').val(mobile);
+            $('#edit-worker-password').val('');
+            $('.state-picker-search[data-target="edit-states-list"]').val('').trigger('input');
+
+            const stateSet = new Set(states.map(s => String(s).trim().toLowerCase()));
+            document.querySelectorAll('.edit-state-checkbox').forEach(cb => {
+                cb.checked = stateSet.has(cb.value.trim().toLowerCase());
+            });
+
+            $('#editWorkerModal').modal('show');
         });
 
-        document.getElementById('assign-rojgaar-form')?.addEventListener('submit', async function (e) {
+        document.getElementById('edit-worker-form')?.addEventListener('submit', async function (e) {
             e.preventDefault();
-            const workerId = document.getElementById('assign-worker-id').value;
-            const count = document.getElementById('assign-count-input').value;
-            const btn = document.getElementById('assign-submit-btn');
+            const id = document.getElementById('edit-worker-id').value;
+            const btn = document.getElementById('edit-worker-submit-btn');
             if (btn.disabled) return;
             const orig = btn.innerHTML;
             btn.disabled = true;
-            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Assigning...';
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
+
+            const assignedStates = Array.from(document.querySelectorAll('.edit-state-checkbox:checked')).map(el => el.value);
 
             try {
-                const res = await fetch(`/applications/rojgaar/workers/${workerId}/assign`, {
-                    method: 'POST',
+                const res = await fetch(`/applications/rojgaar/workers/${id}`, {
+                    method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ count: Number(count) })
+                    body: JSON.stringify({
+                        name: document.getElementById('edit-worker-name').value.trim(),
+                        email: document.getElementById('edit-worker-email').value.trim(),
+                        mobile: document.getElementById('edit-worker-mobile').value.trim(),
+                        password: document.getElementById('edit-worker-password').value,
+                        assignedStates
+                    })
                 });
                 const data = await res.json();
                 if (data.success) {
-                    $('#assignRojgaarModal').modal('hide');
-                    Swal.fire({ icon: 'success', title: 'Assigned!', text: data.message, timer: 1600, showConfirmButton: false })
+                    $('#editWorkerModal').modal('hide');
+                    Swal.fire({ icon: 'success', title: 'Updated!', text: data.message, timer: 1600, showConfirmButton: false })
                         .then(() => window.location.reload());
                 } else {
-                    Swal.fire('Notice', data.message || 'Could not assign forms', 'warning');
+                    Swal.fire('Error', data.message || 'Failed to update worker', 'error');
                 }
             } catch (err) {
                 Swal.fire('Error', 'Network error', 'error');
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = orig;
+            }
+        });
+
+        document.getElementById('clear-all-assignments-btn')?.addEventListener('click', async function () {
+            const confirm = await Swal.fire({
+                title: 'Clear All Rojgaar Assignments?',
+                text: 'This will remove assigned workers from all Rojgaar forms and reset worker assigned states.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Clear All'
+            });
+            if (!confirm.isConfirmed) return;
+            try {
+                const res = await fetch('/applications/rojgaar/workers/clear-assignments', { method: 'POST' });
+                const data = await res.json();
+                if (data.success) {
+                    Swal.fire({ icon: 'success', title: 'Cleared!', text: data.message, timer: 1600, showConfirmButton: false })
+                        .then(() => window.location.reload());
+                } else {
+                    Swal.fire('Error', data.message || 'Failed to clear assignments', 'error');
+                }
+            } catch (err) {
+                Swal.fire('Error', 'Network error', 'error');
             }
         });
 

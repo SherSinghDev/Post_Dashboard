@@ -13,6 +13,7 @@ const AdminNote = require('../../modals/adminNote');
 const stock = require('../../modals/stock');
 const { sendToSuperfone } = require('../../services/superfoneWebhook');
 const { sendSalaryGuideEmail } = require('../../services/resendService');
+const { INDIAN_STATES, buildRojgaarStateFilter, escapeRegex } = require('../../utils/indianStates');
 
 const fs = require('fs');
 
@@ -477,6 +478,7 @@ router.post(
       let {
         name,
         address,
+        state,
         mob,
         qualification,
         isExperienced,
@@ -484,6 +486,8 @@ router.post(
         age,
         post
       } = req.body;
+
+      const cleanState = String(state || '').trim();
 
       const cleanMob = String(mob || '').replace(/\D/g, '').slice(-10);
       if (cleanMob.length !== 10) {
@@ -523,10 +527,20 @@ router.post(
           }
       }
 
+      // Auto-assign to matching Rojgaar Worker by state (if configured)
+      let matchedWorker = null;
+      if (cleanState) {
+        matchedWorker = await Users.findOne({
+          role: 'rojgaar_worker',
+          assignedStates: { $regex: new RegExp(`^\\s*${escapeRegex(cleanState)}\\s*$`, 'i') }
+        }).select('_id name').lean();
+      }
+
       // Create a new application document
       let newApplication = new rojgaar({
         name,
         address,
+        state: cleanState,
         mob,
         qualification,
         isExperienced: isExperienced === 'true' || isExperienced === true,
@@ -536,6 +550,11 @@ router.post(
         selfPhoto: selfPhotoUrl,
         idProofFront: idProofFrontUrl,
         idProofBack: idProofBackUrl,
+        ...(matchedWorker ? {
+          assignedTo: matchedWorker._id,
+          assignedToName: matchedWorker.name,
+          handlingUser: matchedWorker.name
+        } : {})
       });
 
       await newApplication.save();
@@ -868,6 +887,40 @@ function withRojgaarAssignLock(fn) {
   return next;
 }
 
+function normalizeAssignedStates(raw) {
+  if (Array.isArray(raw)) {
+    return Array.from(new Set(raw.map(s => String(s || '').trim()).filter(Boolean)));
+  }
+  if (typeof raw === 'string' && raw.trim()) {
+    return Array.from(new Set(raw.split(',').map(s => s.trim()).filter(Boolean)));
+  }
+  return [];
+}
+
+async function syncRojgaarAssignmentsForWorker(worker) {
+  // Remove previous assignments for this worker
+  await rojgaar.updateMany(
+    { assignedTo: worker._id },
+    { $set: { assignedTo: null, assignedToName: '', handlingUser: '' } }
+  );
+
+  const states = normalizeAssignedStates(worker.assignedStates);
+  if (states.length === 0) return 0;
+
+  const stateFilter = buildRojgaarStateFilter(states);
+  const res = await rojgaar.updateMany(
+    stateFilter,
+    {
+      $set: {
+        assignedTo: worker._id,
+        assignedToName: worker.name,
+        handlingUser: worker.name
+      }
+    }
+  );
+  return res.modifiedCount || 0;
+}
+
 router.get('/rojgaar/workers', async (req, res) => {
   if (!req.session.userId) return res.redirect('/auth/login');
   try {
@@ -877,17 +930,21 @@ router.get('/rojgaar/workers', async (req, res) => {
     }
 
     const workers = await Users.find({ role: 'rojgaar_worker' }).sort({ createdAt: -1 }).lean();
-    const assignedAgg = await rojgaar.aggregate([
-      { $match: { assignedTo: { $ne: null } } },
-      { $group: { _id: '$assignedTo', total: { $sum: 1 }, pending: { $sum: { $cond: [{ $in: ['$approveStatus', ['Pending', 'pending', null]] }, 1, 0] } } } }
-    ]);
-    const countMap = {};
-    assignedAgg.forEach(a => { countMap[String(a._id)] = { total: a.total, pending: a.pending }; });
 
-    const enrichedWorkers = workers.map(w => ({
-      ...w,
-      assignedTotal: countMap[String(w._id)] ? countMap[String(w._id)].total : 0,
-      assignedPending: countMap[String(w._id)] ? countMap[String(w._id)].pending : 0
+    const enrichedWorkers = await Promise.all(workers.map(async (w) => {
+      const states = normalizeAssignedStates(w.assignedStates);
+      if (states.length === 0) {
+        return { ...w, assignedStates: [], assignedTotal: 0, assignedPending: 0 };
+      }
+      const stateFilter = buildRojgaarStateFilter(states);
+      const [assignedTotal, assignedPending] = await Promise.all([
+        rojgaar.countDocuments(stateFilter),
+        rojgaar.countDocuments({
+          ...stateFilter,
+          approveStatus: { $in: ['Pending', 'pending', null] }
+        })
+      ]);
+      return { ...w, assignedStates: states, assignedTotal, assignedPending };
     }));
 
     const unassignedPendingCount = await rojgaar.countDocuments(UNASSIGNED_PENDING_ROJGAAR_FILTER);
@@ -896,6 +953,7 @@ router.get('/rojgaar/workers', async (req, res) => {
       user,
       workers: enrichedWorkers,
       unassignedPendingCount,
+      indianStates: INDIAN_STATES,
       page: 'Rojgaar Worker Management'
     });
   } catch (err) {
@@ -912,7 +970,7 @@ router.post('/rojgaar/workers', async (req, res) => {
       return res.status(403).json({ success: false, message: 'Forbidden' });
     }
 
-    const { name, email, mobile, password } = req.body;
+    const { name, email, mobile, password, assignedStates } = req.body;
     const cleanEmail = String(email || '').trim().toLowerCase();
     if (!name || !cleanEmail || !password) {
       return res.status(400).json({ success: false, message: 'Name, Email, and Password are required.' });
@@ -923,6 +981,7 @@ router.post('/rojgaar/workers', async (req, res) => {
       return res.status(400).json({ success: false, message: 'An account with this email already exists.' });
     }
 
+    const cleanStates = normalizeAssignedStates(assignedStates);
     const hashedPassword = await bcrypt.hash(String(password), 10);
     const worker = await Users.create({
       name: String(name).trim(),
@@ -930,12 +989,87 @@ router.post('/rojgaar/workers', async (req, res) => {
       mobile: String(mobile || '').trim(),
       password: hashedPassword,
       role: 'rojgaar_worker',
+      assignedStates: cleanStates,
       userId: `RW-${Date.now().toString().slice(-6)}`
     });
 
-    res.json({ success: true, message: 'Rojgaar Worker created successfully!', data: worker });
+    const assignedCount = await syncRojgaarAssignmentsForWorker(worker);
+
+    res.json({
+      success: true,
+      message: `Rojgaar Worker created successfully! (${assignedCount} state-matched form(s) assigned)`,
+      data: worker
+    });
   } catch (err) {
     console.error('Error creating rojgaar worker:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.put('/rojgaar/workers/:id', async (req, res) => {
+  if (!req.session.userId) return res.status(401).json({ success: false, message: 'Unauthorized' });
+  try {
+    const adminUser = await Users.findOne({ _id: req.session.userId });
+    if (!adminUser || (adminUser.role !== 'rojgaar_admin' && adminUser.role !== 'Admin')) {
+      return res.status(403).json({ success: false, message: 'Forbidden' });
+    }
+
+    const worker = await Users.findOne({ _id: req.params.id, role: 'rojgaar_worker' });
+    if (!worker) {
+      return res.status(404).json({ success: false, message: 'Rojgaar Worker not found.' });
+    }
+
+    const { name, email, mobile, password, assignedStates } = req.body;
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!name || !cleanEmail) {
+      return res.status(400).json({ success: false, message: 'Name and Email are required.' });
+    }
+
+    const duplicate = await Users.findOne({ email: cleanEmail, _id: { $ne: worker._id } });
+    if (duplicate) {
+      return res.status(400).json({ success: false, message: 'Another account with this email already exists.' });
+    }
+
+    worker.name = String(name).trim();
+    worker.email = cleanEmail;
+    worker.mobile = String(mobile || '').trim();
+    worker.assignedStates = normalizeAssignedStates(assignedStates);
+    if (password && String(password).trim()) {
+      worker.password = await bcrypt.hash(String(password), 10);
+    }
+
+    await worker.save();
+    const assignedCount = await syncRojgaarAssignmentsForWorker(worker);
+
+    res.json({
+      success: true,
+      message: `Rojgaar Worker updated successfully! (${assignedCount} state-matched form(s) assigned)`,
+      data: worker
+    });
+  } catch (err) {
+    console.error('Error updating rojgaar worker:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.post('/rojgaar/workers/clear-assignments', async (req, res) => {
+  if (!req.session.userId) return res.status(401).json({ success: false, message: 'Unauthorized' });
+  try {
+    const adminUser = await Users.findOne({ _id: req.session.userId });
+    if (!adminUser || (adminUser.role !== 'rojgaar_admin' && adminUser.role !== 'Admin')) {
+      return res.status(403).json({ success: false, message: 'Forbidden' });
+    }
+    const result = await rojgaar.updateMany(
+      {},
+      { $set: { assignedTo: null, assignedToName: '', handlingUser: '' } }
+    );
+    await Users.updateMany({ role: 'rojgaar_worker' }, { $set: { assignedStates: [] } });
+    res.json({
+      success: true,
+      message: `Cleared assignments from ${result.modifiedCount || 0} Rojgaar form(s) and reset worker states.`
+    });
+  } catch (err) {
+    console.error('Error clearing rojgaar assignments:', err);
     res.status(500).json({ success: false, message: err.message });
   }
 });
@@ -948,6 +1082,10 @@ router.delete('/rojgaar/workers/:id', async (req, res) => {
       return res.status(403).json({ success: false, message: 'Forbidden' });
     }
     await Users.findOneAndDelete({ _id: req.params.id, role: 'rojgaar_worker' });
+    await rojgaar.updateMany(
+      { assignedTo: req.params.id },
+      { $set: { assignedTo: null, assignedToName: '', handlingUser: '' } }
+    );
     res.json({ success: true, message: 'Worker deleted successfully.' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -1119,7 +1257,7 @@ router.get('/rojgaar/applied', async (req, res) => {
       if (user.role == "Coordinator") {
         baseMatch.parentUser = user._id;
       } else if (user.role === "rojgaar_worker") {
-        baseMatch.assignedTo = user._id;
+        Object.assign(baseMatch, buildRojgaarStateFilter(user.assignedStates));
       }
       baseMatch.approveStatus = { $nin: ["Approved", "Cancelled"] };
 
@@ -1179,6 +1317,7 @@ router.get('/rojgaar/applied', async (req, res) => {
           $project: {
             name: 1,
             address: 1,
+            state: 1,
             mob: 1,
             qualification: 1,
             isExperienced: 1,
@@ -1520,7 +1659,7 @@ router.get('/type/:type', async (req, res) => {
 
 router.get('/rojgaar', async (req, res) => {
   let type = 'singleorder'
-  res.render('rojgaar', { type })
+  res.render('rojgaar', { type, indianStates: INDIAN_STATES })
 })
 
 

@@ -17,6 +17,11 @@ const userApplySchema = new Schema({
         type: String,
         required: true,
     },
+    state: {
+        type: String,
+        trim: true,
+        default: "",
+    },
     mob: {
         type: String,
         required: true,

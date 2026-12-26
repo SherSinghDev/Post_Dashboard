@@ -171,6 +171,10 @@ const userSchema = new mongoose.Schema({
         type: String,
         trim: true,
     },
+    assignedStates: [{
+        type: String,
+        trim: true,
+    }],
     otherDocument: {
         type: String,
     },
