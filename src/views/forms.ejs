@@ -27,54 +27,7 @@
     ***********************************-->
                                             <div class="content-body">
                                                 <div class="container">
-                                                    <div class="d-flex justify-content-between mb-4 flex-wrap">
-                                                        <div class="input-group w-auto mb-2 mb-xxl-0">
-                                                            <input type="text"
-                                                                placeholder="Search by Reg No., name, district, or mobile"
-                                                                class="form-control search-input" style="width: 260px;">
-                                                            <select id="patientStateFilter" class="form-select ms-2" style="width: auto; min-width: 150px;" aria-label="Filter by State">
-                                                                <option value="">All States</option>
-                                                            </select>
-                                                            <select id="patientDistrictFilter" class="form-select ms-2" style="width: auto; min-width: 160px;" aria-label="Filter by District">
-                                                                <option value="">All Districts</option>
-                                                            </select>
-                                                            <% if(user.assignedForm) { %>
-                                                                <div class="ms-3 d-flex gap-2 align-items-center flex-wrap"
-                                                                    id="doctorStatusFilterButtons">
-                                                                    <% if (typeof pageType !== 'undefined' && (pageType === 'single' || pageType === 'stock')) { %>
-                                                                        <button type="button"
-                                                                            class="btn btn-primary btn-sm doc-filter-btn"
-                                                                            onclick="filterDoctorStatus('all', this)">All</button>
-                                                                        <button type="button"
-                                                                            class="btn btn-outline-primary btn-sm doc-filter-btn"
-                                                                            onclick="filterDoctorStatus('pending', this)">Pending</button>
-                                                                        <button type="button"
-                                                                            class="btn btn-outline-primary btn-sm doc-filter-btn"
-                                                                            onclick="filterDoctorStatus('reschedule', this)">Reschedule</button>
-                                                                        <button type="button"
-                                                                            class="btn btn-outline-primary btn-sm doc-filter-btn"
-                                                                            onclick="filterDoctorStatus('not interested', this)">Not Interested</button>
-                                                                    <% } else { %>
-                                                                        <button type="button"
-                                                                            class="btn btn-primary btn-sm doc-filter-btn"
-                                                                            onclick="filterDoctorStatus('all', this)">All</button>
-                                                                        <button type="button"
-                                                                            class="btn btn-outline-primary btn-sm doc-filter-btn"
-                                                                            onclick="filterDoctorStatus('done', this)">Done</button>
-                                                                        <button type="button"
-                                                                            class="btn btn-outline-primary btn-sm doc-filter-btn"
-                                                                            onclick="filterDoctorStatus('pending', this)">Pending</button>
-                                                                        <button type="button"
-                                                                            class="btn btn-outline-primary btn-sm doc-filter-btn"
-                                                                            onclick="filterDoctorStatus('reschedule', this)">Reschedule</button>
-                                                                        <button type="button"
-                                                                            class="btn btn-outline-primary btn-sm doc-filter-btn"
-                                                                            onclick="filterDoctorStatus('not interested', this)">Not Interested</button>
-                                                                    <% } %>
-                                                                </div>
-                                                                <% } %>
-                                                        </div>
-                                                        
+                                                    <div class="mb-4">
                                                         <% if (typeof selectedDate !== 'undefined') { %>
                                                             <style>
                                                                 .patient-count-badge {
@@ -82,11 +35,11 @@
                                                                     align-items: center;
                                                                     background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
                                                                     color: #ffffff;
-                                                                    padding: 0.4rem 1rem;
+                                                                    padding: 0.42rem 0.9rem;
                                                                     border-radius: 50px;
                                                                     font-weight: 600;
                                                                     box-shadow: 0 4px 10px rgba(79, 172, 254, 0.3);
-                                                                    font-size: 0.95rem;
+                                                                    font-size: 0.9rem;
                                                                     transition: all 0.3s ease;
                                                                 }
                                                                 .patient-count-badge:hover {
@@ -95,12 +48,12 @@
                                                                 }
                                                                 .patient-count-badge .badge-count {
                                                                     background: rgba(255, 255, 255, 0.25);
-                                                                    padding: 0.15rem 0.6rem;
+                                                                    padding: 0.12rem 0.55rem;
                                                                     border-radius: 50px;
-                                                                    margin-left: 0.5rem;
-                                                                    font-size: 1.05rem;
+                                                                    margin-left: 0.45rem;
+                                                                    font-size: 0.95rem;
                                                                 }
-                                                                [data-theme-version="dark"] .patient-count-badge, 
+                                                                [data-theme-version="dark"] .patient-count-badge,
                                                                 body[data-theme="dark"] .patient-count-badge {
                                                                     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
                                                                     background: linear-gradient(135deg, #2A3F54 0%, #1A2732 100%);
@@ -112,29 +65,71 @@
                                                                     background: rgba(79, 172, 254, 0.15);
                                                                 }
                                                             </style>
-                                                            <div class="d-flex align-items-center mb-2 mb-xxl-0 ms-auto me-3 gap-3">
-                                                                <div class="patient-count-badge text-nowrap">
-                                                                    <i class="fas fa-users me-2"></i> Total Patients
-                                                                    <span class="badge-count"><%= applications ? applications.length : 0 %></span>
-                                                                </div>
-                                                                <form action="" method="GET" id="dateFilterForm" class="d-flex align-items-center w-100">
-                                                                    <label for="dateFilter" class="me-2 fw-bold mb-0 text-nowrap">Date:</label>
-                                                                    <input type="date" id="dateFilter" name="date" class="form-control form-control-sm" value="<%= selectedDate !== 'all' ? selectedDate : '' %>" onchange="document.getElementById('dateFilterForm').submit()">
-                                                                    <a href="?date=all" class="btn btn-sm btn-outline-info ms-2 text-nowrap <%= selectedDate === 'all' ? 'active' : '' %>">View All</a>
-                                                                </form>
-                                                            </div>
                                                         <% } %>
 
-                                                        <% if(!user.assignedForm) { %>
-                                                            <div class="text-end">
-                                                                <a href="/patientform/<%= user.userId %>"
-                                                                    target="_blank"
-                                                                    class="btn btn-primary me-1 add-btn">+ New
-                                                                    Patient</a>
+                                                        <!-- Row 1: Search, State, District & Actions -->
+                                                        <div class="row g-2 align-items-center">
+                                                            <div class="col-12 col-sm-6 col-xl-4">
+                                                                <input type="text"
+                                                                    placeholder="Search by Reg No., name, district, or mobile"
+                                                                    class="form-control search-input w-100">
                                                             </div>
-                                                            <% } %>
+                                                            <div class="col-6 col-sm-3 col-xl-2">
+                                                                <select id="patientStateFilter" class="form-select w-100" aria-label="Filter by State">
+                                                                    <option value="">All States</option>
+                                                                </select>
+                                                            </div>
+                                                            <div class="col-6 col-sm-3 col-xl-2">
+                                                                <select id="patientDistrictFilter" class="form-select w-100" aria-label="Filter by District">
+                                                                    <option value="">All Districts</option>
+                                                                </select>
+                                                            </div>
+                                                            <div class="col-12 col-xl-4 d-flex flex-wrap align-items-center justify-content-start justify-content-xl-end gap-2">
+                                                                <% if (typeof selectedDate !== 'undefined') { %>
+                                                                    <div class="patient-count-badge text-nowrap">
+                                                                        <i class="fas fa-users me-2"></i> Total Patients
+                                                                        <span class="badge-count"><%= applications ? applications.length : 0 %></span>
+                                                                    </div>
+                                                                <% } %>
+                                                                <% if(!user.assignedForm) { %>
+                                                                    <a href="/patientform/<%= user.userId %>"
+                                                                        target="_blank"
+                                                                        class="btn btn-primary add-btn text-nowrap">+ New Patient</a>
+                                                                <% } %>
+                                                            </div>
+                                                        </div>
 
+                                                        <!-- Row 2: Date Filter & Doctor Status Buttons -->
+                                                        <% if (typeof selectedDate !== 'undefined' || user.assignedForm) { %>
+                                                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3">
+                                                                <% if(user.assignedForm) { %>
+                                                                    <div class="d-flex gap-2 align-items-center flex-wrap" id="doctorStatusFilterButtons">
+                                                                        <% if (typeof pageType !== 'undefined' && (pageType === 'single' || pageType === 'stock')) { %>
+                                                                            <button type="button" class="btn btn-primary btn-sm doc-filter-btn" onclick="filterDoctorStatus('all', this)">All</button>
+                                                                            <button type="button" class="btn btn-outline-primary btn-sm doc-filter-btn" onclick="filterDoctorStatus('pending', this)">Pending</button>
+                                                                            <button type="button" class="btn btn-outline-primary btn-sm doc-filter-btn" onclick="filterDoctorStatus('reschedule', this)">Reschedule</button>
+                                                                            <button type="button" class="btn btn-outline-primary btn-sm doc-filter-btn" onclick="filterDoctorStatus('not interested', this)">Not Interested</button>
+                                                                        <% } else { %>
+                                                                            <button type="button" class="btn btn-primary btn-sm doc-filter-btn" onclick="filterDoctorStatus('all', this)">All</button>
+                                                                            <button type="button" class="btn btn-outline-primary btn-sm doc-filter-btn" onclick="filterDoctorStatus('done', this)">Done</button>
+                                                                            <button type="button" class="btn btn-outline-primary btn-sm doc-filter-btn" onclick="filterDoctorStatus('pending', this)">Pending</button>
+                                                                            <button type="button" class="btn btn-outline-primary btn-sm doc-filter-btn" onclick="filterDoctorStatus('reschedule', this)">Reschedule</button>
+                                                                            <button type="button" class="btn btn-outline-primary btn-sm doc-filter-btn" onclick="filterDoctorStatus('not interested', this)">Not Interested</button>
+                                                                        <% } %>
+                                                                    </div>
+                                                                <% } else { %>
+                                                                    <div></div>
+                                                                <% } %>
 
+                                                                <% if (typeof selectedDate !== 'undefined') { %>
+                                                                    <form action="" method="GET" id="dateFilterForm" class="d-flex flex-wrap align-items-center gap-2 ms-xl-auto">
+                                                                        <label for="dateFilter" class="fw-bold mb-0 text-nowrap">Date:</label>
+                                                                        <input type="date" id="dateFilter" name="date" class="form-control form-control-sm" style="width: auto; min-width: 150px;" value="<%= selectedDate !== 'all' ? selectedDate : '' %>" onchange="document.getElementById('dateFilterForm').submit()">
+                                                                        <a href="?date=all" class="btn btn-sm btn-outline-info text-nowrap <%= selectedDate === 'all' ? 'active' : '' %>">View All</a>
+                                                                    </form>
+                                                                <% } %>
+                                                            </div>
+                                                        <% } %>
                                                     </div>
 
                                                     <div class="row">
@@ -675,6 +670,21 @@
                                                                                             <i class="fas fa-shipping-fast me-1"></i>Create Order With SpeedBox
                                                                                         </button>
                                                                                     <% } %>
+                                                                                    <% if (user?.role === 'Admin') { %>
+                                                                                        <% if (typeof isBulkPage !== 'undefined' && isBulkPage) { %>
+                                                                                            <button type="button"
+                                                                                                data-bulk="false"
+                                                                                                class="btn btn-outline-warning px-4 py-2 ms-2 mark-bulk-btn">
+                                                                                                <i class="fas fa-undo me-1"></i>Remove from Bulk
+                                                                                            </button>
+                                                                                        <% } else { %>
+                                                                                            <button type="button"
+                                                                                                data-bulk="true"
+                                                                                                class="btn btn-warning px-4 py-2 ms-2 mark-bulk-btn">
+                                                                                                <i class="fas fa-boxes me-1"></i>Mark as Bulk
+                                                                                            </button>
+                                                                                        <% } %>
+                                                                                    <% } %>
                                                                                 </div>
                                                                     </form>
                                                                 </div>
@@ -1149,6 +1159,7 @@
                     const id = $(this).attr('data-id') || $(this).data('id');
                     $('#approve-form').attr('data-id', id).data('id', id)
                     $('.create-order').attr('data-id', id).data('id', id)
+                    $('.mark-bulk-btn').attr('data-id', id).data('id', id)
                     $('#create-order-form').attr('data-id', id).data('id', id)
 
                     fetch(`/patientform/details/${id}`)
@@ -1792,6 +1803,45 @@
                         $(".hamburger").toggleClass("is-active");
                     });
                 }
+
+                $(document).on('click', '.mark-bulk-btn', async function () {
+                    const id = $(this).attr('data-id') || $(this).data('id');
+                    const isBulkVal = $(this).attr('data-bulk') === 'true';
+                    if (!id) return;
+
+                    const confirmRes = await Swal.fire({
+                        title: isBulkVal ? 'Move to Bulk Patients?' : 'Remove from Bulk Patients?',
+                        text: isBulkVal
+                            ? 'This patient will be moved to the Bulk Patients page.'
+                            : 'This patient will be moved back to normal patient pages.',
+                        icon: 'question',
+                        showCancelButton: true,
+                        confirmButtonText: isBulkVal ? 'Yes, Mark as Bulk' : 'Yes, Remove'
+                    });
+                    if (!confirmRes.isConfirmed) return;
+
+                    try {
+                        const res = await fetch(`/patientform/mark-bulk/${id}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ isBulk: isBulkVal })
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Updated!',
+                                text: isBulkVal ? 'Patient moved to Bulk Patients.' : 'Patient removed from Bulk Patients.',
+                                timer: 1400,
+                                showConfirmButton: false
+                            }).then(() => location.reload());
+                        } else {
+                            Swal.fire('Error', data.message || 'Failed to update bulk status', 'error');
+                        }
+                    } catch (err) {
+                        Swal.fire('Error', 'Network error', 'error');
+                    }
+                });
 
                 handleNavigation()
                 let currentDoctorStatusFilter = 'all';

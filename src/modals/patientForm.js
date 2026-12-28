@@ -103,6 +103,10 @@ const patientFormSchema = new Schema({
     type: Boolean,
     default: false
   },
+  isBulk: {
+    type: Boolean,
+    default: false
+  },
   createdAt: {
     type: Date,
     default: Date.now,

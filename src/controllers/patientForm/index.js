@@ -247,7 +247,7 @@ router.get('/patients', async (req, res) => {
       result = await PatientForm.aggregate([
         {
           $match: {
-              isDeleted: { $ne: true },
+              isDeleted: { $ne: true }, isBulk: { $ne: true },
               ...dateMatch, ...matchQuery }
         },
         {
@@ -392,7 +392,7 @@ router.get('/varifiedpatients', async (req, res) => {
       result = await PatientForm.aggregate([
         {
           $match: {
-              isDeleted: { $ne: true },
+              isDeleted: { $ne: true }, isBulk: { $ne: true },
               ...dateMatch, ...matchQuery }
         },
         {
@@ -626,7 +626,7 @@ router.get('/pendingpatients', async (req, res) => {
         result = await PatientForm.aggregate([
           {
             $match: {
-              isDeleted: { $ne: true },
+              isDeleted: { $ne: true }, isBulk: { $ne: true },
               ...dateMatch,
               referredBy: user.userId,
               "otherStatus.trackingIdStatus": { $nin: [null, ""] },
@@ -667,7 +667,7 @@ router.get('/pendingpatients', async (req, res) => {
       result = await PatientForm.aggregate([
           {
             $match: {
-              isDeleted: { $ne: true },
+              isDeleted: { $ne: true }, isBulk: { $ne: true },
               ...dateMatch,
               referredBy: user.userId,
               "otherStatus.doctorStatus": { $in: [null, ""] },
@@ -735,7 +735,7 @@ router.get('/pendingpatients', async (req, res) => {
       result = await PatientForm.aggregate([
           {
             $match: {
-              isDeleted: { $ne: true },
+              isDeleted: { $ne: true }, isBulk: { $ne: true },
               ...dateMatch,
               "otherStatus.doctorStatus": { $in: [null, ""] },
               "otherStatus.supportStatus": { $nin: [null, ""] },
@@ -803,7 +803,7 @@ router.get('/pendingpatients', async (req, res) => {
       result = await PatientForm.aggregate([
           {
             $match: {
-              isDeleted: { $ne: true },
+              isDeleted: { $ne: true }, isBulk: { $ne: true },
               ...dateMatch,
               "otherStatus.doctorStatus": { $in: [null, ""] },
               "otherStatus.supportStatus": { $nin: [null, ""] },
@@ -875,7 +875,7 @@ router.get('/pendingpatients', async (req, res) => {
       result = await PatientForm.aggregate([
           {
             $match: {
-              isDeleted: { $ne: true },
+              isDeleted: { $ne: true }, isBulk: { $ne: true },
               ...dateMatch,
               "otherStatus.doctorStatus": { $in: [null, ""] },
               "otherStatus.supportStatus": { $nin: [null, ""] },
@@ -989,7 +989,7 @@ router.get('/orders', async (req, res) => {
       result = await PatientForm.aggregate([
           {
             $match: {
-              isDeleted: { $ne: true },
+              isDeleted: { $ne: true }, isBulk: { $ne: true },
               ...dateMatch,
               referredBy: user.userId,
               "otherStatus.patientStatus": { $not: /^not interested$/i },
@@ -1074,7 +1074,7 @@ router.get('/orders', async (req, res) => {
       result = await PatientForm.aggregate([
           {
             $match: {
-              isDeleted: { $ne: true },
+              isDeleted: { $ne: true }, isBulk: { $ne: true },
               ...dateMatch,
               ...ordersMatch
             }
@@ -1185,7 +1185,7 @@ router.get('/delivered', async (req, res) => {
       result = await PatientForm.aggregate([
           {
             $match: {
-              isDeleted: { $ne: true },
+              isDeleted: { $ne: true }, isBulk: { $ne: true },
               ...dateMatch,
               referredBy: user.userId,
               "otherStatus.deliveryStatus": { $in: ["delivered", "Delivered", "DELIVERED"] }
@@ -1253,7 +1253,7 @@ router.get('/delivered', async (req, res) => {
 
 
       let deliveredMatch = {
-        isDeleted: { $ne: true },
+        isDeleted: { $ne: true }, isBulk: { $ne: true },
         "otherStatus.deliveryStatus": { $in: ["delivered", "Delivered", "DELIVERED"] }
       };
 
@@ -1416,6 +1416,72 @@ router.put('/restore/:id', async (req, res) => {
     }
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// MARK / UNMARK BULK (Admin only)
+router.put('/mark-bulk/:id', async (req, res) => {
+  try {
+    const user = await Users.findOne({ _id: req.session.userId });
+    if (!user || user.role !== 'Admin') {
+      return res.status(403).json({ success: false, message: 'Only Admin can update bulk status.' });
+    }
+    const nextBulkValue = req.body && typeof req.body.isBulk === 'boolean' ? req.body.isBulk : true;
+    await PatientForm.findByIdAndUpdate(req.params.id, {
+      $set: { isBulk: nextBulkValue }
+    });
+    res.json({ success: true, isBulk: nextBulkValue });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// BULK PATIENTS PAGE (Admin only)
+router.get('/bulk', async (req, res) => {
+  if (!req.session.userId) return res.redirect('/auth/login');
+  try {
+    const user = await Users.findOne({ _id: req.session.userId });
+    if (!user || user.role !== 'Admin') {
+      return res.redirect('/auth/login');
+    }
+
+    const result = await PatientForm.aggregate([
+      {
+        $match: {
+          isDeleted: { $ne: true },
+          isBulk: true
+        }
+      },
+      { $sort: { createdAt: -1 } },
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'referredBy',
+          foreignField: 'userId',
+          as: 'referrer'
+        }
+      },
+      {
+        $unwind: {
+          path: '$referrer',
+          preserveNullAndEmptyArrays: true
+        }
+      }
+    ]);
+
+    await syncSpeedboxDeliveryStatuses(result);
+
+    res.render('forms', {
+      applications: result,
+      page: 'Bulk Patients',
+      user,
+      createOrder: true,
+      selectedDate: 'all',
+      isBulkPage: true
+    });
+  } catch (error) {
+    console.error('Error loading bulk patients:', error);
+    res.status(500).send('Error loading Bulk Patients');
   }
 });
 
