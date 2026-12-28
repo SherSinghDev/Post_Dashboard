@@ -30,8 +30,14 @@
                                                     <div class="d-flex justify-content-between mb-4 flex-wrap">
                                                         <div class="input-group w-auto mb-2 mb-xxl-0">
                                                             <input type="text"
-                                                                placeholder="Search by Reg No., name, city, or mobile"
-                                                                class="form-control search-input" style="width: 300px;">
+                                                                placeholder="Search by Reg No., name, district, or mobile"
+                                                                class="form-control search-input" style="width: 260px;">
+                                                            <select id="patientStateFilter" class="form-select ms-2" style="width: auto; min-width: 150px;" aria-label="Filter by State">
+                                                                <option value="">All States</option>
+                                                            </select>
+                                                            <select id="patientDistrictFilter" class="form-select ms-2" style="width: auto; min-width: 160px;" aria-label="Filter by District">
+                                                                <option value="">All Districts</option>
+                                                            </select>
                                                             <% if(user.assignedForm) { %>
                                                                 <div class="ms-3 d-flex gap-2 align-items-center flex-wrap"
                                                                     id="doctorStatusFilterButtons">
@@ -144,7 +150,7 @@
                                                                                     <th>Name</th>
                                                                                     <th>Doctor Name</th>
                                                                                     <th>Gender</th>
-                                                                                    <th>City</th>
+                                                                                    <th>City / District</th>
                                                                                     <th>State</th>
                                                                                     <th>Mobile</th>
                                                                                     <th>Duration</th>
@@ -172,7 +178,9 @@
                                                                                         index)=> { %>
                                                                                         <tr id="tr-<%= app._id %>"
                                                                                             class="patient-row"
-                                                                                            data-doctor-status="<%= (app.otherStatus && app.otherStatus.doctorStatus) ? app.otherStatus.doctorStatus.toLowerCase() : 'pending' %>">
+                                                                                            data-doctor-status="<%= (app.otherStatus && app.otherStatus.doctorStatus) ? app.otherStatus.doctorStatus.toLowerCase() : 'pending' %>"
+                                                                                            data-state="<%= String(app.state || '').trim().toLowerCase() %>"
+                                                                                            data-district="<%= String(app.cityOrDistrict || '').trim().toLowerCase() %>">
                                                                                             <td>
                                                                                                 <%= app.registerNo %>
                                                                                             </td>
@@ -288,6 +296,7 @@
                                                                                                         style="color:white;"></i>
                                                                                                 </a>
 
+                                                                                                <% if (user.type !== 'singleorder' && user.type !== 'stockorder' && user.role !== 'single_order_manager' && user.role !== 'stock_operator') { %>
                                                                                                 <div class="dropdown d-inline-block">
                                                                                                     <button class="btn btn-sm btn-info dropdown-toggle text-white" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Update Doctor Status">
                                                                                                         <i class="fa-solid fa-user-doctor"></i>
@@ -299,6 +308,7 @@
                                                                                                         <li><a class="dropdown-item update-doc-status" href="javascript:void(0)" data-id="<%= app._id %>" data-status="not interested">Not Interested</a></li>
                                                                                                     </ul>
                                                                                                 </div>
+                                                                                                <% } %>
                                                                                                 <a href="javascript:void(0)"
                                                                                                     data-id="<%= app._id %>"
                                                                                                     class="btn btn-sm btn-success approve-btn"><i
@@ -658,8 +668,7 @@
                                                                                 <div class="text-center mt-4">
                                                                                     <button type="submit"
                                                                                         class="btn btn-success px-5 py-2">Submit</button>
-                                                                                    <% if(createOrder &&
-                                                                                        user?.type!='stockorder' ){ %>
+                                                                                    <% if (createOrder && user?.type !== 'stockorder' && user?.type !== 'singleorder' && user?.role !== 'stock_operator' && user?.role !== 'single_order_manager') { %>
                                                                                         <button type="button"
                                                                                             data-type="speedbox"
                                                                                             class="btn btn-primary px-5 py-2 create-order">
@@ -1785,29 +1794,127 @@
                 }
 
                 handleNavigation()
+                let currentDoctorStatusFilter = 'all';
+
+                function applyPatientFilters() {
+                    var stateVal = ($('#patientStateFilter').val() || '').trim().toLowerCase();
+                    var districtVal = ($('#patientDistrictFilter').val() || '').trim().toLowerCase();
+                    var visibleCount = 0;
+
+                    var rows = document.querySelectorAll(".patient-row");
+                    rows.forEach(function (row) {
+                        var status = (row.getAttribute("data-doctor-status") || '').toLowerCase();
+                        var state = (row.getAttribute("data-state") || '').toLowerCase();
+                        var district = (row.getAttribute("data-district") || '').toLowerCase();
+
+                        var matchStatus = (currentDoctorStatusFilter === "all" || status === currentDoctorStatusFilter);
+                        var matchState = (!stateVal || state === stateVal);
+                        var matchDistrict = (!districtVal || district === districtVal);
+
+                        if (matchStatus && matchState && matchDistrict) {
+                            row.style.display = "";
+                            visibleCount++;
+                        } else {
+                            row.style.display = "none";
+                        }
+                    });
+
+                    var countBadge = document.querySelector('.patient-count-badge .badge-count');
+                    if (countBadge) {
+                        countBadge.textContent = visibleCount;
+                    }
+                }
+
                 function filterDoctorStatus(filterValue, btnElement) {
+                    currentDoctorStatusFilter = filterValue;
                     // Update button styles
                     var buttons = document.querySelectorAll(".doc-filter-btn");
                     buttons.forEach(function (btn) {
                         btn.classList.remove("btn-primary");
                         btn.classList.add("btn-outline-primary");
                     });
-                    btnElement.classList.remove("btn-outline-primary");
-                    btnElement.classList.add("btn-primary");
+                    if (btnElement) {
+                        btnElement.classList.remove("btn-outline-primary");
+                        btnElement.classList.add("btn-primary");
+                    }
 
-                    // Filter rows
-                    var rows = document.querySelectorAll(".patient-row");
-                    rows.forEach(function (row) {
-                        var status = row.getAttribute("data-doctor-status");
-                        if (filterValue === "all" || status === filterValue) {
-                            row.style.display = "";
-                        } else {
-                            row.style.display = "none";
-                        }
-                    });
+                    applyPatientFilters();
                 }
 
                 document.addEventListener("DOMContentLoaded", function() {
+                    // Populate State & District filter dropdowns from table rows
+                    var stateMap = new Map();
+                    var districtToStates = new Map();
+                    var districtLabels = new Map();
+
+                    document.querySelectorAll(".patient-row").forEach(function (row) {
+                        var rawState = (row.getAttribute("data-state") || '').trim();
+                        var rawDistrict = (row.getAttribute("data-district") || '').trim();
+                        var stateCell = row.cells[5] ? row.cells[5].textContent.trim() : rawState;
+                        var districtCell = row.cells[4] ? row.cells[4].textContent.trim() : rawDistrict;
+
+                        if (rawState) {
+                            stateMap.set(rawState, stateCell || rawState);
+                        }
+                        if (rawDistrict) {
+                            districtLabels.set(rawDistrict, districtCell || rawDistrict);
+                            if (!districtToStates.has(rawDistrict)) districtToStates.set(rawDistrict, new Set());
+                            if (rawState) districtToStates.get(rawDistrict).add(rawState);
+                        }
+                    });
+
+                    var stateSelect = document.getElementById('patientStateFilter');
+                    var districtSelect = document.getElementById('patientDistrictFilter');
+
+                    if (stateSelect) {
+                        Array.from(stateMap.entries())
+                            .sort(function (a, b) { return a[1].localeCompare(b[1]); })
+                            .forEach(function (entry) {
+                                var opt = document.createElement('option');
+                                opt.value = entry[0];
+                                opt.textContent = entry[1];
+                                stateSelect.appendChild(opt);
+                            });
+                    }
+
+                    function populateDistrictOptions(selectedState) {
+                        if (!districtSelect) return;
+                        var prevVal = districtSelect.value;
+                        districtSelect.innerHTML = '<option value="">All Districts</option>';
+
+                        Array.from(districtLabels.entries())
+                            .filter(function (entry) {
+                                if (!selectedState) return true;
+                                var states = districtToStates.get(entry[0]);
+                                return states && states.has(selectedState);
+                            })
+                            .sort(function (a, b) { return a[1].localeCompare(b[1]); })
+                            .forEach(function (entry) {
+                                var opt = document.createElement('option');
+                                opt.value = entry[0];
+                                opt.textContent = entry[1];
+                                districtSelect.appendChild(opt);
+                            });
+
+                        if (prevVal && Array.from(districtSelect.options).some(function (o) { return o.value === prevVal; })) {
+                            districtSelect.value = prevVal;
+                        }
+                    }
+
+                    populateDistrictOptions('');
+
+                    if (stateSelect) {
+                        stateSelect.addEventListener('change', function () {
+                            populateDistrictOptions(this.value);
+                            applyPatientFilters();
+                        });
+                    }
+                    if (districtSelect) {
+                        districtSelect.addEventListener('change', function () {
+                            applyPatientFilters();
+                        });
+                    }
+
                     var defaultBtn = document.querySelector('.doc-default-pending');
                     if(defaultBtn) {
                         filterDoctorStatus('pending', defaultBtn);
