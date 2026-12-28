@@ -1269,9 +1269,10 @@ router.get('/admin/salary-data', async (req, res) => {
             return Boolean(tierInfo && tierInfo.tier === 'field');
         };
 
-        // Fetch all non-deleted single-order delivered PatientForms (matching commission eligibility)
+        // Fetch all non-deleted, non-bulk single-order delivered PatientForms (matching commission eligibility)
         const deliveredPatients = await PatientForm.find({
             isDeleted: { $ne: true },
+            isBulk: { $ne: true },
             type: { $ne: 'stockorder' },
             'otherStatus.deliveryStatus': { $in: ['delivered', 'Delivered', 'DELIVERED'] }
         }).select('referredBy deliveredDate createdAt').lean();

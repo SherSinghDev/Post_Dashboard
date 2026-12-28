@@ -47,6 +47,9 @@ async function distributeSingleOrderCommission(patientFormId) {
         // Only for Single Order (not stockorder)
         if (patient.type === 'stockorder') return;
 
+        // Skip commission distribution for bulk patients
+        if (patient.isBulk) return;
+
         // Must be delivered
         const deliveryStatus = (patient.otherStatus && patient.otherStatus.deliveryStatus)
             ? patient.otherStatus.deliveryStatus.trim()
