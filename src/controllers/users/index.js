@@ -1557,6 +1557,20 @@ router.get('/admin/single-orders-status', async (req, res) => {
             const trackingId = (p.otherStatus && p.otherStatus.trackingIdStatus)
                 ? String(p.otherStatus.trackingIdStatus).trim()
                 : '';
+            const doctorStatus = (p.otherStatus && p.otherStatus.doctorStatus)
+                ? String(p.otherStatus.doctorStatus).trim()
+                : '';
+            const patientStatus = (p.otherStatus && p.otherStatus.patientStatus)
+                ? String(p.otherStatus.patientStatus).trim()
+                : '';
+
+            const hasTrackingId = Boolean(trackingId && !/^not interested$/i.test(trackingId));
+            const isVerifiedPatient = Boolean(
+                /^done$/i.test(doctorStatus) &&
+                patientStatus !== '' &&
+                trackingId === '' &&
+                !/^delivered$/i.test(rawStatus)
+            );
 
             return {
                 id: String(p._id),
@@ -1567,6 +1581,8 @@ router.get('/admin/single-orders-status', async (req, res) => {
                 district: p.cityOrDistrict || '-',
                 diseaseName: p.diseaseName || '-',
                 trackingId: trackingId || '-',
+                hasTrackingId,
+                isVerifiedPatient,
                 rawStatus: rawStatus || 'Pending',
                 statusBucket: classifyDeliveryStatus(rawStatus),
                 deliveredDate: p.deliveredDate ? new Date(p.deliveredDate).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) : '-',
