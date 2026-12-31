@@ -389,9 +389,9 @@
 
             const html = finalRows.map((p, idx) => {
                 const chain = [];
-                if (p.stateHeadName) chain.push(`${escHtml(p.stateHeadName)} (${escHtml(p.stateHeadUserId || '-')})`);
-                if (p.districtOfficerName) chain.push(`${escHtml(p.districtOfficerName)} (${escHtml(p.districtOfficerUserId || '-')})`);
                 if (p.blockOfficerName) chain.push(`${escHtml(p.blockOfficerName)} (${escHtml(p.blockOfficerUserId || '-')})`);
+                if (p.districtOfficerName) chain.push(`${escHtml(p.districtOfficerName)} (${escHtml(p.districtOfficerUserId || '-')})`);
+                if (p.stateHeadName) chain.push(`${escHtml(p.stateHeadName)} (${escHtml(p.stateHeadUserId || '-')})`);
 
                 return `
                     <tr>

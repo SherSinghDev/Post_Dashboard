@@ -1277,6 +1277,14 @@ router.get('/admin/salary-data', async (req, res) => {
             'otherStatus.deliveryStatus': { $in: ['delivered', 'Delivered', 'DELIVERED'] }
         }).select('referredBy deliveredDate createdAt').lean();
 
+        const activeFieldOfficerRefKeys = new Set();
+        for (const u of activeSingleOrderUsers) {
+            if (isFieldOfficer(u)) {
+                if (u.userId) activeFieldOfficerRefKeys.add(String(u.userId).trim());
+                if (u.referralCode) activeFieldOfficerRefKeys.add(String(u.referralCode).trim());
+            }
+        }
+
         const deliveredCountByRefKey = new Map();
         const deliveredAllTimeByRefKey = new Map();
         let totalCurrentMonthDeliveredAll = 0;
@@ -1289,7 +1297,9 @@ router.get('/admin/salary-data', async (req, res) => {
                 deliveredAllTimeByRefKey.set(refKey, (deliveredAllTimeByRefKey.get(refKey) || 0) + 1);
             }
             if (ym === currentMonthKey) {
-                totalCurrentMonthDeliveredAll++;
+                if (refKey && activeFieldOfficerRefKeys.has(refKey)) {
+                    totalCurrentMonthDeliveredAll++;
+                }
                 if (refKey) {
                     deliveredCountByRefKey.set(refKey, (deliveredCountByRefKey.get(refKey) || 0) + 1);
                 }
