@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<%- include('./globals/head') %>
+
+<body>
+    <div id="main-wrapper">
+        <%- include('./globals/navHeader') %>
+        <%- include('./globals/header') %>
+        <%- include('./globals/sidebar') %>
+
+        <div class="content-body">
+            <div class="container-fluid">
+                <!-- Header -->
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+                    <div>
+                        <h3 class="mb-1 fw-bold">
+                            <i class="fas fa-sitemap text-primary me-2"></i>Single Orders Status
+                        </h3>
+                        <p class="text-muted mb-0">
+                            Drill down by State Head &rarr; District Officer &rarr; Block Officer &rarr; Field Officer to track delivery status of referred single-order patients.
+                        </p>
+                    </div>
+                    <button type="button" id="resetHierarchyFiltersBtn" class="btn btn-outline-info btn-sm">
+                        <i class="fas fa-rotate-left me-1"></i> Reset All Filters
+                    </button>
+                </div>
+
+                <!-- Summary Count Cards -->
+                <div class="row g-3 mb-4">
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="card mb-0 h-100" style="border: 1px solid rgba(139, 92, 246, 0.3); border-radius: 12px;">
+                            <div class="card-body p-3 text-center">
+                                <div class="small fw-semibold" style="color: #94a3b8;">Total Patients</div>
+                                <h3 class="mb-0 fw-bold mt-1" id="cnt-all" style="color: #f8fafc;">0</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="card mb-0 h-100" style="border: 1px solid rgba(34, 197, 94, 0.3); border-radius: 12px;">
+                            <div class="card-body p-3 text-center">
+                                <div class="small fw-semibold" style="color: #94a3b8;">Delivered</div>
+                                <h3 class="mb-0 fw-bold mt-1" id="cnt-delivered" style="color: #4ade80;">0</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="card mb-0 h-100" style="border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 12px;">
+                            <div class="card-body p-3 text-center">
+                                <div class="small fw-semibold" style="color: #94a3b8;">In Transit</div>
+                                <h3 class="mb-0 fw-bold mt-1" id="cnt-in_transit" style="color: #38bdf8;">0</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="card mb-0 h-100" style="border: 1px solid rgba(168, 85, 247, 0.3); border-radius: 12px;">
+                            <div class="card-body p-3 text-center">
+                                <div class="small fw-semibold" style="color: #94a3b8;">Out for Delivery</div>
+                                <h3 class="mb-0 fw-bold mt-1" id="cnt-out_for_delivery" style="color: #c084fc;">0</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="card mb-0 h-100" style="border: 1px solid rgba(251, 191, 36, 0.3); border-radius: 12px;">
+                            <div class="card-body p-3 text-center">
+                                <div class="small fw-semibold" style="color: #94a3b8;">Pending</div>
+                                <h3 class="mb-0 fw-bold mt-1" id="cnt-pending" style="color: #fbbf24;">0</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="card mb-0 h-100" style="border: 1px solid rgba(248, 113, 113, 0.3); border-radius: 12px;">
+                            <div class="card-body p-3 text-center">
+                                <div class="small fw-semibold" style="color: #94a3b8;">RTO / Cancelled</div>
+                                <h3 class="mb-0 fw-bold mt-1" id="cnt-rto_cancel" style="color: #f87171;">0</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cascading Hierarchy Dropdowns -->
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-12 col-md-6 col-xl-3">
+                                <label class="form-label small fw-semibold mb-1" style="color: #cbd5e1;">
+                                    <i class="fas fa-map-marked-alt text-primary me-1"></i> 1. State / State Head
+                                </label>
+                                <select id="filterStateHead" class="form-select">
+                                    <option value="">All States</option>
+                                    <% stateHeads.forEach(sh => { %>
+                                        <option value="<%= sh.id %>">
+                                            <%= sh.state %> — <%= sh.name %> (<%= sh.userId || 'N/A' %>)
+                                        </option>
+                                    <% }) %>
+                                </select>
+                            </div>
+
+                            <div class="col-12 col-md-6 col-xl-3">
+                                <label class="form-label small fw-semibold mb-1" style="color: #cbd5e1;">
+                                    <i class="fas fa-city text-info me-1"></i> 2. District / District Officer
+                                </label>
+                                <select id="filterDistrictOfficer" class="form-select">
+                                    <option value="">All Districts</option>
+                                </select>
+                            </div>
+
+                            <div class="col-12 col-md-6 col-xl-3">
+                                <label class="form-label small fw-semibold mb-1" style="color: #cbd5e1;">
+                                    <i class="fas fa-building text-warning me-1"></i> 3. Block / Block Officer
+                                </label>
+                                <select id="filterBlockOfficer" class="form-select">
+                                    <option value="">All Blocks</option>
+                                </select>
+                            </div>
+
+                            <div class="col-12 col-md-6 col-xl-3">
+                                <label class="form-label small fw-semibold mb-1" style="color: #cbd5e1;">
+                                    <i class="fas fa-user-tie text-success me-1"></i> 4. Field Officer
+                                </label>
+                                <select id="filterFieldOfficer" class="form-select">
+                                    <option value="">All Field Officers</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Delivery Status Filter Pills + Search -->
+                        <div class="row g-2 align-items-center mt-3 pt-3" style="border-top: 1px solid rgba(148, 163, 184, 0.15);">
+                            <div class="col-12 col-xl-8">
+                                <div class="d-flex flex-wrap gap-2" id="deliveryStatusPills">
+                                    <button type="button" class="btn btn-sm status-pill active-pill" data-status="all">All</button>
+                                    <button type="button" class="btn btn-sm status-pill" data-status="delivered">Delivered</button>
+                                    <button type="button" class="btn btn-sm status-pill" data-status="in_transit">In Transit</button>
+                                    <button type="button" class="btn btn-sm status-pill" data-status="out_for_delivery">Out for Delivery</button>
+                                    <button type="button" class="btn btn-sm status-pill" data-status="pending">Pending</button>
+                                    <button type="button" class="btn btn-sm status-pill" data-status="rto">RTO / Returned</button>
+                                    <button type="button" class="btn btn-sm status-pill" data-status="cancelled">Cancelled</button>
+                                </div>
+                            </div>
+                            <div class="col-12 col-xl-4">
+                                <input type="text" id="statusSearchInput" class="form-control form-control-sm" placeholder="Search patient name, reg no., mobile, tracking ID, officer...">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Data Table -->
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                            <div class="small" style="color: #94a3b8;">
+                                Showing <strong id="shownRowsCount" style="color: #f8fafc;">0</strong> patient record(s)
+                            </div>
+                            <div id="activeHierarchyPath" class="small fw-semibold" style="color: #38bdf8;"></div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle" id="singleOrdersStatusTable">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Reg No.</th>
+                                        <th>Patient Name</th>
+                                        <th>Mobile</th>
+                                        <th>State / District</th>
+                                        <th>Disease</th>
+                                        <th>Field Officer</th>
+                                        <th>Hierarchy Chain</th>
+                                        <th>Tracking ID</th>
+                                        <th class="text-center">Delivery Status</th>
+                                        <th>Delivered On</th>
+                                        <th>Applied On</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="singleOrdersTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .status-pill {
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            color: #cbd5e1;
+            background: rgba(15, 23, 42, 0.35);
+            border-radius: 999px;
+            padding: 4px 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .status-pill:hover {
+            color: #ffffff;
+            border-color: rgba(56, 189, 248, 0.6);
+        }
+        .status-pill.active-pill {
+            background: #2563eb;
+            color: #ffffff;
+            border-color: #2563eb;
+        }
+    </style>
+
+    <script src="/vendor/global/global.min.js"></script>
+    <script src="/js/custom.js"></script>
+    <script src="/js/deznav-init.js"></script>
+    <script>
+        const ALL_STATE_HEADS = <%- JSON.stringify(stateHeads) %>;
+        const ALL_DISTRICTS = <%- JSON.stringify(districtOfficers) %>;
+        const ALL_BLOCKS = <%- JSON.stringify(blockOfficers) %>;
+        const ALL_FIELDS = <%- JSON.stringify(fieldOfficers) %>;
+        const ALL_PATIENTS = <%- JSON.stringify(patientsData) %>;
+
+        let activeDeliveryStatus = 'all';
+
+        const stateEl = document.getElementById('filterStateHead');
+        const distEl = document.getElementById('filterDistrictOfficer');
+        const blockEl = document.getElementById('filterBlockOfficer');
+        const fieldEl = document.getElementById('filterFieldOfficer');
+        const searchEl = document.getElementById('statusSearchInput');
+        const tbodyEl = document.getElementById('singleOrdersTableBody');
+
+        function escHtml(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function setOptions(selectEl, items, placeholder, labelFn) {
+            const prev = selectEl.value;
+            selectEl.innerHTML = `<option value="">${placeholder}</option>`;
+            items.forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item.id;
+                opt.textContent = labelFn(item);
+                selectEl.appendChild(opt);
+            });
+            if (prev && items.some(i => i.id === prev)) {
+                selectEl.value = prev;
+            } else {
+                selectEl.value = '';
+            }
+        }
+
+        function refreshDistrictDropdown() {
+            const shId = stateEl.value;
+            const list = shId ? ALL_DISTRICTS.filter(d => d.stateHeadId === shId) : ALL_DISTRICTS;
+            setOptions(distEl, list, 'All Districts', d => `${d.district} — ${d.name} (${d.userId || 'N/A'})`);
+        }
+
+        function refreshBlockDropdown() {
+            const shId = stateEl.value;
+            const dId = distEl.value;
+            const list = ALL_BLOCKS.filter(b => {
+                if (dId) return b.districtOfficerId === dId;
+                if (shId) return b.stateHeadId === shId;
+                return true;
+            });
+            setOptions(blockEl, list, 'All Blocks', b => `${b.block} — ${b.name} (${b.userId || 'N/A'})`);
+        }
+
+        function refreshFieldDropdown() {
+            const shId = stateEl.value;
+            const dId = distEl.value;
+            const bId = blockEl.value;
+            const list = ALL_FIELDS.filter(f => {
+                if (bId) return f.blockOfficerId === bId;
+                if (dId) return f.districtOfficerId === dId;
+                if (shId) return f.stateHeadId === shId;
+                return true;
+            });
+            setOptions(fieldEl, list, 'All Field Officers', f => `${f.name} (${f.userId || 'N/A'})`);
+        }
+
+        function statusBadgeHtml(bucket, rawStatus) {
+            const styles = {
+                delivered: 'background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.45);',
+                in_transit: 'background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.45);',
+                out_for_delivery: 'background: rgba(168, 85, 247, 0.2); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.45);',
+                pending: 'background: rgba(251, 191, 36, 0.18); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.45);',
+                rto: 'background: rgba(248, 113, 113, 0.2); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.45);',
+                cancelled: 'background: rgba(239, 68, 68, 0.22); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.5);'
+            };
+            const st = styles[bucket] || styles.pending;
+            return `<span class="d-inline-block fw-semibold" style="${st} border-radius: 999px; padding: 3px 10px; font-size: 11.5px; white-space: nowrap;">${escHtml(rawStatus || 'Pending')}</span>`;
+        }
+
+        function updateHierarchyPath() {
+            const parts = [];
+            if (stateEl.value) parts.push(stateEl.options[stateEl.selectedIndex].text);
+            if (distEl.value) parts.push(distEl.options[distEl.selectedIndex].text);
+            if (blockEl.value) parts.push(blockEl.options[blockEl.selectedIndex].text);
+            if (fieldEl.value) parts.push(fieldEl.options[fieldEl.selectedIndex].text);
+            document.getElementById('activeHierarchyPath').textContent = parts.length ? parts.join('  →  ') : 'All States & Officers';
+        }
+
+        function renderTableAndCounts() {
+            const shId = stateEl.value;
+            const dId = distEl.value;
+            const bId = blockEl.value;
+            const fId = fieldEl.value;
+            const q = (searchEl.value || '').trim().toLowerCase();
+
+            // 1. Filter by hierarchy + search (before delivery status pill so summary cards reflect selected hierarchy)
+            const scopedPatients = ALL_PATIENTS.filter(p => {
+                if (shId && p.stateHeadId !== shId) return false;
+                if (dId && p.districtOfficerId !== dId) return false;
+                if (bId && p.blockOfficerId !== bId) return false;
+                if (fId && p.foId !== fId) return false;
+                if (q) {
+                    const blob = [
+                        p.registerNo, p.patientName, p.mobileNumber, p.state, p.district,
+                        p.diseaseName, p.trackingId, p.rawStatus,
+                        p.foName, p.foUserId, p.blockOfficerName, p.districtOfficerName, p.stateHeadName
+                    ].join(' ').toLowerCase();
+                    if (!blob.includes(q)) return false;
+                }
+                return true;
+            });
+
+            const counts = {
+                all: scopedPatients.length,
+                delivered: 0,
+                in_transit: 0,
+                out_for_delivery: 0,
+                pending: 0,
+                rto: 0,
+                cancelled: 0
+            };
+            scopedPatients.forEach(p => {
+                if (counts[p.statusBucket] !== undefined) counts[p.statusBucket]++;
+                else counts.pending++;
+            });
+
+            document.getElementById('cnt-all').textContent = counts.all;
+            document.getElementById('cnt-delivered').textContent = counts.delivered;
+            document.getElementById('cnt-in_transit').textContent = counts.in_transit;
+            document.getElementById('cnt-out_for_delivery').textContent = counts.out_for_delivery;
+            document.getElementById('cnt-pending').textContent = counts.pending;
+            document.getElementById('cnt-rto_cancel').textContent = counts.rto + counts.cancelled;
+
+            // 2. Apply delivery status pill filter for table display
+            const finalRows = activeDeliveryStatus === 'all'
+                ? scopedPatients
+                : scopedPatients.filter(p => p.statusBucket === activeDeliveryStatus);
+
+            document.getElementById('shownRowsCount').textContent = finalRows.length;
+            updateHierarchyPath();
+
+            if (finalRows.length === 0) {
+                tbodyEl.innerHTML = '<tr><td colspan="12" class="text-center text-muted py-4">No patients found for the selected filters.</td></tr>';
+                return;
+            }
+
+            const html = finalRows.map((p, idx) => {
+                const chain = [];
+                if (p.stateHeadName) chain.push(`${escHtml(p.stateHeadName)} (${escHtml(p.stateHeadUserId || '-')})`);
+                if (p.districtOfficerName) chain.push(`${escHtml(p.districtOfficerName)} (${escHtml(p.districtOfficerUserId || '-')})`);
+                if (p.blockOfficerName) chain.push(`${escHtml(p.blockOfficerName)} (${escHtml(p.blockOfficerUserId || '-')})`);
+
+                return `
+                    <tr>
+                        <td>${idx + 1}</td>
+                        <td><span class="badge bg-secondary font-monospace">${escHtml(p.registerNo)}</span></td>
+                        <td class="fw-semibold">${escHtml(p.patientName)}</td>
+                        <td><a href="tel:+91${escHtml(p.mobileNumber)}">${escHtml(p.mobileNumber)}</a></td>
+                        <td>
+                            <div class="small">${escHtml(p.state)}</div>
+                            <div class="small text-muted">${escHtml(p.district)}</div>
+                        </td>
+                        <td><small>${escHtml(p.diseaseName)}</small></td>
+                        <td>
+                            <div class="fw-semibold small">${escHtml(p.foName)}</div>
+                            <div class="small text-muted">ID: ${escHtml(p.foUserId)}</div>
+                        </td>
+                        <td class="small" style="min-width: 190px; color: #cbd5e1;">
+                            ${chain.length ? chain.join(' <span style="color:#64748b;">&rarr;</span> ') : '-'}
+                        </td>
+                        <td><span class="font-monospace small">${escHtml(p.trackingId)}</span></td>
+                        <td class="text-center">${statusBadgeHtml(p.statusBucket, p.rawStatus)}</td>
+                        <td><small>${escHtml(p.deliveredDate)}</small></td>
+                        <td><small>${escHtml(p.createdAt)}</small></td>
+                    </tr>
+                `;
+            }).join('');
+
+            tbodyEl.innerHTML = html;
+        }
+
+        stateEl.addEventListener('change', () => {
+            refreshDistrictDropdown();
+            refreshBlockDropdown();
+            refreshFieldDropdown();
+            renderTableAndCounts();
+        });
+
+        distEl.addEventListener('change', () => {
+            refreshBlockDropdown();
+            refreshFieldDropdown();
+            renderTableAndCounts();
+        });
+
+        blockEl.addEventListener('change', () => {
+            refreshFieldDropdown();
+            renderTableAndCounts();
+        });
+
+        fieldEl.addEventListener('change', renderTableAndCounts);
+        searchEl.addEventListener('input', renderTableAndCounts);
+
+        document.querySelectorAll('.status-pill').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.status-pill').forEach(b => b.classList.remove('active-pill'));
+                btn.classList.add('active-pill');
+                activeDeliveryStatus = btn.getAttribute('data-status') || 'all';
+                renderTableAndCounts();
+            });
+        });
+
+        document.getElementById('resetHierarchyFiltersBtn').addEventListener('click', () => {
+            stateEl.value = '';
+            refreshDistrictDropdown();
+            refreshBlockDropdown();
+            refreshFieldDropdown();
+            searchEl.value = '';
+            activeDeliveryStatus = 'all';
+            document.querySelectorAll('.status-pill').forEach(b => b.classList.remove('active-pill'));
+            document.querySelector('.status-pill[data-status="all"]').classList.add('active-pill');
+            renderTableAndCounts();
+        });
+
+        // Initial load
+        refreshDistrictDropdown();
+        refreshBlockDropdown();
+        refreshFieldDropdown();
+        renderTableAndCounts();
+    </script>
+</body>
+</html>

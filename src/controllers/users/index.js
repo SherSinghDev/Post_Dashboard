@@ -1391,4 +1391,214 @@ router.get('/admin/salary-data', async (req, res) => {
     }
 });
 
+// Admin: Single Orders Status (Hierarchy drill-down: State Head -> District Officer -> Block Officer -> Field Officer -> Referred Patients)
+router.get('/admin/single-orders-status', async (req, res) => {
+    if (!req.session.userId) return res.redirect('/auth/login');
+    try {
+        const user = await Users.findOne({ _id: req.session.userId });
+        if (!user || user.role !== 'Admin') {
+            return res.redirect('/auth/login');
+        }
+
+        const PatientForm = require('../../modals/patientForm');
+        const { getSingleOrderPositionTier } = require('../../services/singleOrderCommissionService');
+
+        const singleOrderUsers = await Users.find({
+            type: { $regex: /^singleorder$/i },
+            role: { $ne: 'Admin' },
+            isSuspended: { $ne: true }
+        })
+            .select('_id userId name position state district assignedDistrict block city parentUser referredBy referralCode')
+            .lean();
+
+        const byId = new Map();
+        const byRefKey = new Map();
+
+        for (const u of singleOrderUsers) {
+            const tierInfo = getSingleOrderPositionTier(u.position);
+            u._tier = tierInfo ? tierInfo.tier : null;
+            byId.set(String(u._id), u);
+            if (u.userId) byRefKey.set(String(u.userId).trim(), u);
+            if (u.referralCode) byRefKey.set(String(u.referralCode).trim(), u);
+        }
+
+        const getParentNode = (node) => {
+            if (!node) return null;
+            if (node.parentUser) {
+                const p = byId.get(String(node.parentUser));
+                if (p) return p;
+            }
+            if (node.referredBy) {
+                const p = byRefKey.get(String(node.referredBy).trim());
+                if (p) return p;
+            }
+            return null;
+        };
+
+        const resolveHierarchyAncestors = (u) => {
+            let stateHead = null;
+            let districtOfficer = null;
+            let blockOfficer = null;
+
+            const visited = new Set();
+            let curr = u;
+            let depth = 0;
+            while (curr && !visited.has(String(curr._id)) && depth <= 15) {
+                visited.add(String(curr._id));
+                if (curr._tier === 'block' && !blockOfficer) blockOfficer = curr;
+                else if (curr._tier === 'district' && !districtOfficer) districtOfficer = curr;
+                else if (curr._tier === 'state' && !stateHead) stateHead = curr;
+                curr = getParentNode(curr);
+                depth++;
+            }
+
+            return { stateHead, districtOfficer, blockOfficer };
+        };
+
+        const stateHeads = [];
+        const districtOfficers = [];
+        const blockOfficers = [];
+        const fieldOfficers = [];
+        const fieldOfficerByRefKey = new Map();
+
+        for (const u of singleOrderUsers) {
+            const { stateHead, districtOfficer, blockOfficer } = resolveHierarchyAncestors(u);
+            const uid = String(u.userId || '').trim();
+            const stateLabel = String(u.state || '').trim() || 'Unknown State';
+            const districtLabel = String(u.assignedDistrict || u.district || u.city || '').trim() || 'Unknown District';
+            const blockLabel = String(u.block || u.district || u.city || '').trim() || 'Unknown Block';
+
+            if (u._tier === 'state') {
+                stateHeads.push({
+                    id: String(u._id),
+                    userId: uid,
+                    name: u.name || 'Unnamed',
+                    state: stateLabel
+                });
+            } else if (u._tier === 'district') {
+                districtOfficers.push({
+                    id: String(u._id),
+                    userId: uid,
+                    name: u.name || 'Unnamed',
+                    district: districtLabel,
+                    state: stateLabel,
+                    stateHeadId: stateHead ? String(stateHead._id) : ''
+                });
+            } else if (u._tier === 'block') {
+                blockOfficers.push({
+                    id: String(u._id),
+                    userId: uid,
+                    name: u.name || 'Unnamed',
+                    block: blockLabel,
+                    district: districtLabel,
+                    state: stateLabel,
+                    stateHeadId: stateHead ? String(stateHead._id) : '',
+                    districtOfficerId: districtOfficer ? String(districtOfficer._id) : ''
+                });
+            } else if (u._tier === 'field') {
+                const foObj = {
+                    id: String(u._id),
+                    userId: uid,
+                    name: u.name || 'Unnamed',
+                    state: stateLabel,
+                    district: districtLabel,
+                    block: blockLabel,
+                    stateHeadId: stateHead ? String(stateHead._id) : '',
+                    stateHeadName: stateHead ? stateHead.name : '',
+                    stateHeadUserId: stateHead ? String(stateHead.userId || '') : '',
+                    districtOfficerId: districtOfficer ? String(districtOfficer._id) : '',
+                    districtOfficerName: districtOfficer ? districtOfficer.name : '',
+                    districtOfficerUserId: districtOfficer ? String(districtOfficer.userId || '') : '',
+                    blockOfficerId: blockOfficer ? String(blockOfficer._id) : '',
+                    blockOfficerName: blockOfficer ? blockOfficer.name : '',
+                    blockOfficerUserId: blockOfficer ? String(blockOfficer.userId || '') : ''
+                };
+                fieldOfficers.push(foObj);
+                if (uid) fieldOfficerByRefKey.set(uid, foObj);
+                if (u.referralCode) fieldOfficerByRefKey.set(String(u.referralCode).trim(), foObj);
+            }
+        }
+
+        stateHeads.sort((a, b) => a.state.localeCompare(b.state) || a.name.localeCompare(b.name));
+        districtOfficers.sort((a, b) => a.district.localeCompare(b.district) || a.name.localeCompare(b.name));
+        blockOfficers.sort((a, b) => a.block.localeCompare(b.block) || a.name.localeCompare(b.name));
+        fieldOfficers.sort((a, b) => a.name.localeCompare(b.name));
+
+        const classifyDeliveryStatus = (raw) => {
+            const s = String(raw || '').trim().toLowerCase();
+            if (!s) return 'pending';
+            if (/^delivered$/i.test(s)) return 'delivered';
+            if (/rto|return/.test(s)) return 'rto';
+            if (/cancel/.test(s)) return 'cancelled';
+            if (/out\s*for\s*delivery|\bofd\b/.test(s)) return 'out_for_delivery';
+            if (/transit|ship|dispatch|pickup|picked|manifest|reach|inscan|bag/.test(s)) return 'in_transit';
+            return 'pending';
+        };
+
+        const allFieldRefKeys = Array.from(fieldOfficerByRefKey.keys());
+        const rawPatients = allFieldRefKeys.length > 0
+            ? await PatientForm.find({
+                isDeleted: { $ne: true },
+                isBulk: { $ne: true },
+                type: { $ne: 'stockorder' },
+                referredBy: { $in: allFieldRefKeys }
+            })
+                .select('registerNo patientName mobileNumber state cityOrDistrict diseaseName referredBy otherStatus deliveredDate createdAt')
+                .sort({ createdAt: -1 })
+                .lean()
+            : [];
+
+        const patientsData = rawPatients.map(p => {
+            const refKey = String(p.referredBy || '').trim();
+            const fo = fieldOfficerByRefKey.get(refKey);
+            const rawStatus = (p.otherStatus && p.otherStatus.deliveryStatus)
+                ? String(p.otherStatus.deliveryStatus).trim()
+                : '';
+            const trackingId = (p.otherStatus && p.otherStatus.trackingIdStatus)
+                ? String(p.otherStatus.trackingIdStatus).trim()
+                : '';
+
+            return {
+                id: String(p._id),
+                registerNo: p.registerNo || '-',
+                patientName: p.patientName || '-',
+                mobileNumber: p.mobileNumber || '-',
+                state: p.state || '-',
+                district: p.cityOrDistrict || '-',
+                diseaseName: p.diseaseName || '-',
+                trackingId: trackingId || '-',
+                rawStatus: rawStatus || 'Pending',
+                statusBucket: classifyDeliveryStatus(rawStatus),
+                deliveredDate: p.deliveredDate ? new Date(p.deliveredDate).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) : '-',
+                createdAt: p.createdAt ? new Date(p.createdAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) : '-',
+                foId: fo ? fo.id : '',
+                foName: fo ? fo.name : 'Unknown',
+                foUserId: fo ? fo.userId : refKey,
+                blockOfficerId: fo ? fo.blockOfficerId : '',
+                blockOfficerName: fo ? fo.blockOfficerName : '',
+                blockOfficerUserId: fo ? fo.blockOfficerUserId : '',
+                districtOfficerId: fo ? fo.districtOfficerId : '',
+                districtOfficerName: fo ? fo.districtOfficerName : '',
+                districtOfficerUserId: fo ? fo.districtOfficerUserId : '',
+                stateHeadId: fo ? fo.stateHeadId : '',
+                stateHeadName: fo ? fo.stateHeadName : '',
+                stateHeadUserId: fo ? fo.stateHeadUserId : ''
+            };
+        });
+
+        res.render('adminSingleOrdersStatus', {
+            user,
+            page: 'Single Orders Status',
+            stateHeads,
+            districtOfficers,
+            blockOfficers,
+            fieldOfficers,
+            patientsData
+        });
+    } catch (error) {
+        console.error('Error loading single orders status:', error);
+        res.status(500).send('Error loading Single Orders Status');
+    }
+});
+
 module.exports = router;
