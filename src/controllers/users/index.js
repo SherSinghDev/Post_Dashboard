@@ -1401,6 +1401,7 @@ router.get('/admin/single-orders-status', async (req, res) => {
         }
 
         const PatientForm = require('../../modals/patientForm');
+        const CommissionHistory = require('../../modals/commissionHistory');
         const { getSingleOrderPositionTier } = require('../../services/singleOrderCommissionService');
 
         const singleOrderUsers = await Users.find({
@@ -1548,6 +1549,31 @@ router.get('/admin/single-orders-status', async (req, res) => {
                 .lean()
             : [];
 
+        // Map commission distribution date per patientFormId (used as primary Delivered On date)
+        const commDateByPatientId = new Map();
+        if (rawPatients.length > 0) {
+            const patientIds = rawPatients.map(p => p._id);
+            const commDates = await CommissionHistory.aggregate([
+                {
+                    $match: {
+                        patientFormId: { $in: patientIds },
+                        commissionType: 'singleorder'
+                    }
+                },
+                {
+                    $group: {
+                        _id: '$patientFormId',
+                        distributedAt: { $min: '$createdAt' }
+                    }
+                }
+            ]);
+            for (const row of commDates) {
+                if (row._id && row.distributedAt) {
+                    commDateByPatientId.set(String(row._id), row.distributedAt);
+                }
+            }
+        }
+
         const patientsData = rawPatients.map(p => {
             const refKey = String(p.referredBy || '').trim();
             const fo = fieldOfficerByRefKey.get(refKey);
@@ -1572,6 +1598,8 @@ router.get('/admin/single-orders-status', async (req, res) => {
                 !/^delivered$/i.test(rawStatus)
             );
 
+            const effectiveDeliveredDate = commDateByPatientId.get(String(p._id)) || p.deliveredDate || null;
+
             return {
                 id: String(p._id),
                 registerNo: p.registerNo || '-',
@@ -1585,7 +1613,7 @@ router.get('/admin/single-orders-status', async (req, res) => {
                 isVerifiedPatient,
                 rawStatus: rawStatus || 'Pending',
                 statusBucket: classifyDeliveryStatus(rawStatus),
-                deliveredDate: p.deliveredDate ? new Date(p.deliveredDate).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) : '-',
+                deliveredDate: effectiveDeliveredDate ? new Date(effectiveDeliveredDate).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) : '-',
                 createdAt: p.createdAt ? new Date(p.createdAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) : '-',
                 foId: fo ? fo.id : '',
                 foName: fo ? fo.name : 'Unknown',
