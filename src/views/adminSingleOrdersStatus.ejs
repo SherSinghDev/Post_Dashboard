@@ -20,9 +20,17 @@
                             Drill down by State Head &rarr; District Officer &rarr; Block Officer &rarr; Field Officer to track delivery status of referred single-order patients.
                         </p>
                     </div>
-                    <button type="button" id="resetHierarchyFiltersBtn" class="btn btn-outline-info btn-sm">
-                        <i class="fas fa-rotate-left me-1"></i> Reset All Filters
-                    </button>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" id="downloadPdfBtn" class="btn btn-outline-danger btn-sm">
+                            <i class="fas fa-file-pdf me-1"></i> Download PDF
+                        </button>
+                        <button type="button" id="downloadExcelBtn" class="btn btn-outline-success btn-sm">
+                            <i class="fas fa-file-excel me-1"></i> Download Excel
+                        </button>
+                        <button type="button" id="resetHierarchyFiltersBtn" class="btn btn-outline-info btn-sm">
+                            <i class="fas fa-rotate-left me-1"></i> Reset All Filters
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Summary Count Cards -->
@@ -242,6 +250,8 @@
     <script src="/vendor/global/global.min.js"></script>
     <script src="/js/custom.js"></script>
     <script src="/js/deznav-init.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
     <script>
         const ALL_STATE_HEADS = <%- JSON.stringify(stateHeads) %>;
         const ALL_DISTRICTS = <%- JSON.stringify(districtOfficers) %>;
@@ -253,6 +263,7 @@
         let activeDeliveryStatus = 'all';
         let nonFieldOnly = false;
         let notInterestedOnly = false;
+        let currentFinalRows = [];
         const nonFieldBtn = document.getElementById('nonFieldToggleBtn');
         const notInterestedBtn = document.getElementById('notInterestedToggleBtn');
 
@@ -402,6 +413,7 @@
             } else {
                 finalRows = trackedPatients.filter(p => p.statusBucket === activeDeliveryStatus);
             }
+            currentFinalRows = finalRows;
 
             document.getElementById('shownRowsCount').textContent = finalRows.length;
             updateHierarchyPath();
@@ -516,6 +528,111 @@
             notInterestedOnly = !notInterestedOnly;
             updateNotInterestedBtnUI();
             renderTableAndCounts();
+        });
+
+        function formatHierarchyPlain(p) {
+            const chain = [];
+            if (p.blockOfficerName) chain.push(`${p.blockOfficerName} (${p.blockOfficerUserId || '-'})`);
+            if (p.districtOfficerName) chain.push(`${p.districtOfficerName} (${p.districtOfficerUserId || '-'})`);
+            if (p.stateHeadName) chain.push(`${p.stateHeadName} (${p.stateHeadUserId || '-'})`);
+            return chain.length ? chain.join(' -> ') : '-';
+        }
+
+        function getExportFilename(ext) {
+            const today = new Date().toISOString().slice(0, 10);
+            const scope = nonFieldOnly ? 'non_field' : 'field';
+            const status = activeDeliveryStatus || 'all';
+            return `single_orders_status_${scope}_${status}_${today}.${ext}`;
+        }
+
+        document.getElementById('downloadPdfBtn').addEventListener('click', () => {
+            if (!currentFinalRows || currentFinalRows.length === 0) {
+                alert('No data available to export for the current filters.');
+                return;
+            }
+            if (!window.jspdf || !window.jspdf.jsPDF) {
+                alert('PDF library could not be loaded. Please try Excel export.');
+                return;
+            }
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+
+            const pathText = document.getElementById('activeHierarchyPath').textContent || 'All States & Officers';
+            const filterSummary = `Filter: ${nonFieldOnly ? 'Non-Field Officer' : 'Field Officer'} | Status: ${activeDeliveryStatus.toUpperCase()}${notInterestedOnly ? ' | Not Interested Only' : ''} | Records: ${currentFinalRows.length}`;
+
+            doc.setFontSize(14);
+            doc.text('Single Orders Status Report', 40, 34);
+            doc.setFontSize(9);
+            doc.text(`Hierarchy: ${pathText}`, 40, 50);
+            doc.text(filterSummary, 40, 63);
+
+            const headers = [['#', 'Reg No.', 'Patient Name', 'Mobile', 'State', 'District', 'Disease', 'Referrer', 'Hierarchy Chain', 'Tracking ID', 'Delivery Status', 'Delivered On', 'Applied On']];
+            const body = currentFinalRows.map((p, idx) => [
+                idx + 1,
+                p.registerNo || '-',
+                p.patientName || '-',
+                p.mobileNumber || '-',
+                p.state || '-',
+                p.district || '-',
+                p.diseaseName || '-',
+                `${p.foName || '-'} (${p.foUserId || '-'})${p.referrerPosition ? ' - ' + p.referrerPosition : ''}`,
+                formatHierarchyPlain(p),
+                p.trackingId || '-',
+                p.rawStatus || 'Pending',
+                p.deliveredDate || '-',
+                p.createdAt || '-'
+            ]);
+
+            doc.autoTable({
+                startY: 74,
+                head: headers,
+                body,
+                styles: { fontSize: 7, cellPadding: 3, overflow: 'linebreak' },
+                headStyles: { fillColor: [37, 99, 235], textColor: 255, fontSize: 7.5 },
+                margin: { left: 28, right: 28 }
+            });
+
+            doc.save(getExportFilename('pdf'));
+        });
+
+        document.getElementById('downloadExcelBtn').addEventListener('click', () => {
+            if (!currentFinalRows || currentFinalRows.length === 0) {
+                alert('No data available to export for the current filters.');
+                return;
+            }
+            const headers = ['#', 'Reg No.', 'Patient Name', 'Mobile', 'State', 'District', 'Disease', 'Referrer Name', 'Referrer ID', 'Referrer Position', 'Hierarchy Chain', 'Tracking ID', 'Delivery Status', 'Delivered On', 'Applied On'];
+            const csvEscape = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+
+            const lines = [headers.map(csvEscape).join(',')];
+            currentFinalRows.forEach((p, idx) => {
+                lines.push([
+                    idx + 1,
+                    p.registerNo || '-',
+                    p.patientName || '-',
+                    p.mobileNumber || '-',
+                    p.state || '-',
+                    p.district || '-',
+                    p.diseaseName || '-',
+                    p.foName || '-',
+                    p.foUserId || '-',
+                    p.referrerPosition || 'Field Officer',
+                    formatHierarchyPlain(p),
+                    p.trackingId || '-',
+                    p.rawStatus || 'Pending',
+                    p.deliveredDate || '-',
+                    p.createdAt || '-'
+                ].map(csvEscape).join(','));
+            });
+
+            const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = getExportFilename('csv');
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
         });
 
         document.getElementById('resetHierarchyFiltersBtn').addEventListener('click', () => {
