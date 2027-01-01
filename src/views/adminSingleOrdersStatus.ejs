@@ -83,6 +83,14 @@
                             </div>
                         </div>
                     </div>
+                    <div>
+                        <div class="card mb-0 h-100" style="border: 1px solid rgba(251, 146, 60, 0.35); border-radius: 12px;">
+                            <div class="card-body p-3 text-center">
+                                <div class="small fw-semibold" style="color: #94a3b8;">Not Interested</div>
+                                <h3 class="mb-0 fw-bold mt-1" id="cnt-not-interested" style="color: #fb923c;">0</h3>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Cascading Hierarchy Dropdowns -->
@@ -146,6 +154,9 @@
                                     <button type="button" id="nonFieldToggleBtn" class="btn btn-sm" style="border: 1px solid rgba(251, 146, 60, 0.55); color: #fdba74; background: rgba(251, 146, 60, 0.08); border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 600;">
                                         <i class="fas fa-user-shield me-1"></i> Non-Field Officer Only
                                     </button>
+                                    <button type="button" id="notInterestedToggleBtn" class="btn btn-sm" style="border: 1px solid rgba(248, 113, 113, 0.55); color: #fca5a5; background: rgba(248, 113, 113, 0.08); border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 600;">
+                                        <i class="fas fa-user-times me-1"></i> Not Interested Only
+                                    </button>
                                 </div>
                             </div>
                             <div class="col-12 col-xl-4">
@@ -205,7 +216,7 @@
         }
         @media (min-width: 1200px) {
             .status-cards-grid {
-                grid-template-columns: repeat(7, minmax(0, 1fr));
+                grid-template-columns: repeat(8, minmax(0, 1fr));
             }
         }
         .status-pill {
@@ -241,7 +252,9 @@
 
         let activeDeliveryStatus = 'all';
         let nonFieldOnly = false;
+        let notInterestedOnly = false;
         const nonFieldBtn = document.getElementById('nonFieldToggleBtn');
+        const notInterestedBtn = document.getElementById('notInterestedToggleBtn');
 
         const stateEl = document.getElementById('filterStateHead');
         const distEl = document.getElementById('filterDistrictOfficer');
@@ -335,8 +348,9 @@
 
             const sourceList = nonFieldOnly ? ALL_NON_FIELD_PATIENTS : ALL_PATIENTS;
 
-            // 1. Filter by hierarchy + search (before delivery status pill so summary cards reflect selected hierarchy)
+            // 1. Filter by hierarchy + notInterested toggle + search (before delivery status pill so summary cards reflect selected scope)
             const scopedPatients = sourceList.filter(p => {
+                if (notInterestedOnly && !p.isNotInterested) return false;
                 if (shId && p.stateHeadId !== shId) return false;
                 if (dId && p.districtOfficerId !== dId) return false;
                 if (bId && p.blockOfficerId !== bId) return false;
@@ -353,6 +367,7 @@
             });
 
             const trackedPatients = scopedPatients.filter(p => p.hasTrackingId);
+            const notInterestedCount = scopedPatients.filter(p => p.isNotInterested).length;
 
             const counts = {
                 allPatients: scopedPatients.length,
@@ -376,6 +391,7 @@
             document.getElementById('cnt-out_for_delivery').textContent = counts.out_for_delivery;
             document.getElementById('cnt-pending').textContent = counts.pending;
             document.getElementById('cnt-rto_cancel').textContent = counts.rto + counts.cancelled;
+            document.getElementById('cnt-not-interested').textContent = notInterestedCount;
 
             // 2. Apply delivery status pill filter for table display
             let finalRows = [];
@@ -476,9 +492,29 @@
             }
         }
 
+        function updateNotInterestedBtnUI() {
+            if (notInterestedOnly) {
+                notInterestedBtn.style.background = '#dc2626';
+                notInterestedBtn.style.color = '#ffffff';
+                notInterestedBtn.style.borderColor = '#dc2626';
+                notInterestedBtn.innerHTML = '<i class="fas fa-check-circle me-1"></i> Not Interested Only';
+            } else {
+                notInterestedBtn.style.background = 'rgba(248, 113, 113, 0.08)';
+                notInterestedBtn.style.color = '#fca5a5';
+                notInterestedBtn.style.borderColor = 'rgba(248, 113, 113, 0.55)';
+                notInterestedBtn.innerHTML = '<i class="fas fa-user-times me-1"></i> Not Interested Only';
+            }
+        }
+
         nonFieldBtn.addEventListener('click', () => {
             nonFieldOnly = !nonFieldOnly;
             updateNonFieldBtnUI();
+            renderTableAndCounts();
+        });
+
+        notInterestedBtn.addEventListener('click', () => {
+            notInterestedOnly = !notInterestedOnly;
+            updateNotInterestedBtnUI();
             renderTableAndCounts();
         });
 
@@ -489,7 +525,9 @@
             refreshFieldDropdown();
             searchEl.value = '';
             nonFieldOnly = false;
+            notInterestedOnly = false;
             updateNonFieldBtnUI();
+            updateNotInterestedBtnUI();
             activeDeliveryStatus = 'all';
             document.querySelectorAll('.status-pill').forEach(b => b.classList.remove('active-pill'));
             document.querySelector('.status-pill[data-status="all"]').classList.add('active-pill');

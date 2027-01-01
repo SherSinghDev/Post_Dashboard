@@ -1552,8 +1552,6 @@ router.get('/admin/single-orders-status', async (req, res) => {
                 isDeleted: { $ne: true },
                 isBulk: { $ne: true },
                 type: { $ne: 'stockorder' },
-                'otherStatus.patientStatus': { $not: /^not interested$/i },
-                'otherStatus.doctorStatus': { $not: /^not interested$/i },
                 referredBy: { $in: allFieldRefKeys }
             })
                 .select('registerNo patientName mobileNumber state cityOrDistrict diseaseName referredBy otherStatus deliveredDate createdAt')
@@ -1603,6 +1601,10 @@ router.get('/admin/single-orders-status', async (req, res) => {
                 : '';
 
             const hasTrackingId = Boolean(trackingId && !/^not interested$/i.test(trackingId));
+            const isNotInterested = Boolean(
+                /^not interested$/i.test(doctorStatus) ||
+                /^not interested$/i.test(patientStatus)
+            );
             const isVerifiedPatient = Boolean(
                 /^done$/i.test(doctorStatus) &&
                 patientStatus !== '' &&
@@ -1622,6 +1624,7 @@ router.get('/admin/single-orders-status', async (req, res) => {
                 diseaseName: p.diseaseName || '-',
                 trackingId: trackingId || '-',
                 hasTrackingId,
+                isNotInterested,
                 isVerifiedPatient,
                 rawStatus: rawStatus || 'Pending',
                 statusBucket: classifyDeliveryStatus(rawStatus),
@@ -1656,8 +1659,6 @@ router.get('/admin/single-orders-status', async (req, res) => {
                 isDeleted: { $ne: true },
                 isBulk: { $ne: true },
                 type: { $ne: 'stockorder' },
-                'otherStatus.patientStatus': { $not: /^not interested$/i },
-                'otherStatus.doctorStatus': { $not: /^not interested$/i },
                 referredBy: { $in: allNonFieldRefKeys }
             })
                 .select('registerNo patientName mobileNumber state cityOrDistrict diseaseName referredBy otherStatus deliveredDate createdAt')
@@ -1677,7 +1678,17 @@ router.get('/admin/single-orders-status', async (req, res) => {
             const trackingId = (p.otherStatus && p.otherStatus.trackingIdStatus)
                 ? String(p.otherStatus.trackingIdStatus).trim()
                 : '';
+            const doctorStatus = (p.otherStatus && p.otherStatus.doctorStatus)
+                ? String(p.otherStatus.doctorStatus).trim()
+                : '';
+            const patientStatus = (p.otherStatus && p.otherStatus.patientStatus)
+                ? String(p.otherStatus.patientStatus).trim()
+                : '';
             const hasTrackingId = Boolean(trackingId && !/^not interested$/i.test(trackingId));
+            const isNotInterested = Boolean(
+                /^not interested$/i.test(doctorStatus) ||
+                /^not interested$/i.test(patientStatus)
+            );
 
             return {
                 id: String(p._id),
@@ -1689,6 +1700,7 @@ router.get('/admin/single-orders-status', async (req, res) => {
                 diseaseName: p.diseaseName || '-',
                 trackingId: trackingId || '-',
                 hasTrackingId,
+                isNotInterested,
                 isNonFieldOfficer: true,
                 referrerPosition: refUser ? (refUser.position || refUser.role || 'Other') : 'Other',
                 rawStatus: rawStatus || 'Pending',
