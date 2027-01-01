@@ -1552,6 +1552,8 @@ router.get('/admin/single-orders-status', async (req, res) => {
                 isDeleted: { $ne: true },
                 isBulk: { $ne: true },
                 type: { $ne: 'stockorder' },
+                'otherStatus.patientStatus': { $not: /^not interested$/i },
+                'otherStatus.doctorStatus': { $not: /^not interested$/i },
                 referredBy: { $in: allFieldRefKeys }
             })
                 .select('registerNo patientName mobileNumber state cityOrDistrict diseaseName referredBy otherStatus deliveredDate createdAt')
@@ -1654,6 +1656,8 @@ router.get('/admin/single-orders-status', async (req, res) => {
                 isDeleted: { $ne: true },
                 isBulk: { $ne: true },
                 type: { $ne: 'stockorder' },
+                'otherStatus.patientStatus': { $not: /^not interested$/i },
+                'otherStatus.doctorStatus': { $not: /^not interested$/i },
                 referredBy: { $in: allNonFieldRefKeys }
             })
                 .select('registerNo patientName mobileNumber state cityOrDistrict diseaseName referredBy otherStatus deliveredDate createdAt')

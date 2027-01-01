@@ -995,7 +995,7 @@ router.get('/orders', async (req, res) => {
               "otherStatus.patientStatus": { $not: /^not interested$/i },
               "otherStatus.doctorStatus": { $not: /^not interested$/i },
               "otherStatus.trackingIdStatus": { $nin: [null, "", "not interested", "Not Interested", "NOT INTERESTED"] },
-              // "otherStatus.deliveryStatus": { $nin: ["delivered", "Delivered", "DELIVERED"] }
+              "otherStatus.deliveryStatus": { $not: /^delivered$/i }
             }
           }
           ,
@@ -1063,6 +1063,7 @@ router.get('/orders', async (req, res) => {
         "otherStatus.patientStatus": { $not: /^not interested$/i },
         "otherStatus.doctorStatus": { $not: /^not interested$/i },
         "otherStatus.trackingIdStatus": { $nin: [null, "", "not interested", "Not Interested", "NOT INTERESTED"] },
+        "otherStatus.deliveryStatus": { $not: /^delivered$/i }
       };
 
       if (user.role === 'single_order_manager') {
