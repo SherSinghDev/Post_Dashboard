@@ -143,6 +143,9 @@
                                     <button type="button" class="btn btn-sm status-pill" data-status="pending">Pending</button>
                                     <button type="button" class="btn btn-sm status-pill" data-status="rto">RTO / Returned</button>
                                     <button type="button" class="btn btn-sm status-pill" data-status="cancelled">Cancelled</button>
+                                    <button type="button" id="nonFieldToggleBtn" class="btn btn-sm" style="border: 1px solid rgba(251, 146, 60, 0.55); color: #fdba74; background: rgba(251, 146, 60, 0.08); border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 600;">
+                                        <i class="fas fa-user-shield me-1"></i> Non-Field Officer Only
+                                    </button>
                                 </div>
                             </div>
                             <div class="col-12 col-xl-4">
@@ -234,8 +237,11 @@
         const ALL_BLOCKS = <%- JSON.stringify(blockOfficers) %>;
         const ALL_FIELDS = <%- JSON.stringify(fieldOfficers) %>;
         const ALL_PATIENTS = <%- JSON.stringify(patientsData) %>;
+        const ALL_NON_FIELD_PATIENTS = <%- JSON.stringify(typeof nonFieldPatientsData !== 'undefined' ? nonFieldPatientsData : []) %>;
 
         let activeDeliveryStatus = 'all';
+        let nonFieldOnly = false;
+        const nonFieldBtn = document.getElementById('nonFieldToggleBtn');
 
         const stateEl = document.getElementById('filterStateHead');
         const distEl = document.getElementById('filterDistrictOfficer');
@@ -327,17 +333,19 @@
             const fId = fieldEl.value;
             const q = (searchEl.value || '').trim().toLowerCase();
 
+            const sourceList = nonFieldOnly ? ALL_NON_FIELD_PATIENTS : ALL_PATIENTS;
+
             // 1. Filter by hierarchy + search (before delivery status pill so summary cards reflect selected hierarchy)
-            const scopedPatients = ALL_PATIENTS.filter(p => {
+            const scopedPatients = sourceList.filter(p => {
                 if (shId && p.stateHeadId !== shId) return false;
                 if (dId && p.districtOfficerId !== dId) return false;
                 if (bId && p.blockOfficerId !== bId) return false;
-                if (fId && p.foId !== fId) return false;
+                if (!nonFieldOnly && fId && p.foId !== fId) return false;
                 if (q) {
                     const blob = [
                         p.registerNo, p.patientName, p.mobileNumber, p.state, p.district,
                         p.diseaseName, p.trackingId, p.rawStatus,
-                        p.foName, p.foUserId, p.blockOfficerName, p.districtOfficerName, p.stateHeadName
+                        p.foName, p.foUserId, p.referrerPosition || '', p.blockOfficerName, p.districtOfficerName, p.stateHeadName
                     ].join(' ').toLowerCase();
                     if (!blob.includes(q)) return false;
                 }
@@ -406,7 +414,7 @@
                         <td><small>${escHtml(p.diseaseName)}</small></td>
                         <td>
                             <div class="fw-semibold small">${escHtml(p.foName)}</div>
-                            <div class="small text-muted">ID: ${escHtml(p.foUserId)}</div>
+                            <div class="small text-muted">ID: ${escHtml(p.foUserId)}${p.referrerPosition ? ` &bull; <span style="color:#fdba74;">${escHtml(p.referrerPosition)}</span>` : ''}</div>
                         </td>
                         <td class="small" style="min-width: 190px; color: #cbd5e1;">
                             ${chain.length ? chain.join(' <span style="color:#64748b;">&rarr;</span> ') : '-'}
@@ -452,12 +460,36 @@
             });
         });
 
+        function updateNonFieldBtnUI() {
+            if (nonFieldOnly) {
+                nonFieldBtn.style.background = '#ea580c';
+                nonFieldBtn.style.color = '#ffffff';
+                nonFieldBtn.style.borderColor = '#ea580c';
+                nonFieldBtn.innerHTML = '<i class="fas fa-check-circle me-1"></i> Non-Field Officer Only';
+                fieldEl.disabled = true;
+            } else {
+                nonFieldBtn.style.background = 'rgba(251, 146, 60, 0.08)';
+                nonFieldBtn.style.color = '#fdba74';
+                nonFieldBtn.style.borderColor = 'rgba(251, 146, 60, 0.55)';
+                nonFieldBtn.innerHTML = '<i class="fas fa-user-shield me-1"></i> Non-Field Officer Only';
+                fieldEl.disabled = false;
+            }
+        }
+
+        nonFieldBtn.addEventListener('click', () => {
+            nonFieldOnly = !nonFieldOnly;
+            updateNonFieldBtnUI();
+            renderTableAndCounts();
+        });
+
         document.getElementById('resetHierarchyFiltersBtn').addEventListener('click', () => {
             stateEl.value = '';
             refreshDistrictDropdown();
             refreshBlockDropdown();
             refreshFieldDropdown();
             searchEl.value = '';
+            nonFieldOnly = false;
+            updateNonFieldBtnUI();
             activeDeliveryStatus = 'all';
             document.querySelectorAll('.status-pill').forEach(b => b.classList.remove('active-pill'));
             document.querySelector('.status-pill[data-status="all"]').classList.add('active-pill');

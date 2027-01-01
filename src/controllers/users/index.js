@@ -1640,6 +1640,72 @@ router.get('/admin/single-orders-status', async (req, res) => {
             };
         });
 
+        const nonFieldOfficerByRefKey = new Map();
+        for (const u of singleOrderUsers) {
+            if (u._tier === 'field') continue;
+            const uid = String(u.userId || '').trim();
+            if (uid) nonFieldOfficerByRefKey.set(uid, u);
+            if (u.referralCode) nonFieldOfficerByRefKey.set(String(u.referralCode).trim(), u);
+        }
+
+        const allNonFieldRefKeys = Array.from(nonFieldOfficerByRefKey.keys());
+        const rawNonFieldPatients = allNonFieldRefKeys.length > 0
+            ? await PatientForm.find({
+                isDeleted: { $ne: true },
+                isBulk: { $ne: true },
+                type: { $ne: 'stockorder' },
+                referredBy: { $in: allNonFieldRefKeys }
+            })
+                .select('registerNo patientName mobileNumber state cityOrDistrict diseaseName referredBy otherStatus deliveredDate createdAt')
+                .sort({ createdAt: -1 })
+                .lean()
+            : [];
+
+        const nonFieldPatientsData = rawNonFieldPatients.map(p => {
+            const refKey = String(p.referredBy || '').trim();
+            const refUser = nonFieldOfficerByRefKey.get(refKey);
+            const { stateHead, districtOfficer, blockOfficer } = refUser
+                ? resolveHierarchyAncestors(refUser)
+                : { stateHead: null, districtOfficer: null, blockOfficer: null };
+            const rawStatus = (p.otherStatus && p.otherStatus.deliveryStatus)
+                ? String(p.otherStatus.deliveryStatus).trim()
+                : '';
+            const trackingId = (p.otherStatus && p.otherStatus.trackingIdStatus)
+                ? String(p.otherStatus.trackingIdStatus).trim()
+                : '';
+            const hasTrackingId = Boolean(trackingId && !/^not interested$/i.test(trackingId));
+
+            return {
+                id: String(p._id),
+                registerNo: p.registerNo || '-',
+                patientName: p.patientName || '-',
+                mobileNumber: p.mobileNumber || '-',
+                state: p.state || '-',
+                district: p.cityOrDistrict || '-',
+                diseaseName: p.diseaseName || '-',
+                trackingId: trackingId || '-',
+                hasTrackingId,
+                isNonFieldOfficer: true,
+                referrerPosition: refUser ? (refUser.position || refUser.role || 'Other') : 'Other',
+                rawStatus: rawStatus || 'Pending',
+                statusBucket: classifyDeliveryStatus(rawStatus),
+                deliveredDate: p.deliveredDate ? new Date(p.deliveredDate).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) : '-',
+                createdAt: p.createdAt ? new Date(p.createdAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) : '-',
+                foId: '',
+                foName: refUser ? refUser.name : 'Unknown',
+                foUserId: refUser ? (refUser.userId || refKey) : refKey,
+                blockOfficerId: blockOfficer ? String(blockOfficer._id) : '',
+                blockOfficerName: blockOfficer ? blockOfficer.name : '',
+                blockOfficerUserId: blockOfficer ? String(blockOfficer.userId || '') : '',
+                districtOfficerId: districtOfficer ? String(districtOfficer._id) : '',
+                districtOfficerName: districtOfficer ? districtOfficer.name : '',
+                districtOfficerUserId: districtOfficer ? String(districtOfficer.userId || '') : '',
+                stateHeadId: stateHead ? String(stateHead._id) : '',
+                stateHeadName: stateHead ? stateHead.name : '',
+                stateHeadUserId: stateHead ? String(stateHead.userId || '') : ''
+            };
+        });
+
         res.render('adminSingleOrdersStatus', {
             user,
             page: 'Single Orders Status',
@@ -1647,7 +1713,8 @@ router.get('/admin/single-orders-status', async (req, res) => {
             districtOfficers,
             blockOfficers,
             fieldOfficers,
-            patientsData
+            patientsData,
+            nonFieldPatientsData
         });
     } catch (error) {
         console.error('Error loading single orders status:', error);
