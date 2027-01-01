@@ -250,8 +250,6 @@
     <script src="/vendor/global/global.min.js"></script>
     <script src="/js/custom.js"></script>
     <script src="/js/deznav-init.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
     <script>
         const ALL_STATE_HEADS = <%- JSON.stringify(stateHeads) %>;
         const ALL_DISTRICTS = <%- JSON.stringify(districtOfficers) %>;
@@ -550,49 +548,86 @@
                 alert('No data available to export for the current filters.');
                 return;
             }
-            if (!window.jspdf || !window.jspdf.jsPDF) {
-                alert('PDF library could not be loaded. Please try Excel export.');
-                return;
-            }
-            const { jsPDF } = window.jspdf;
-            const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
 
             const pathText = document.getElementById('activeHierarchyPath').textContent || 'All States & Officers';
             const filterSummary = `Filter: ${nonFieldOnly ? 'Non-Field Officer' : 'Field Officer'} | Status: ${activeDeliveryStatus.toUpperCase()}${notInterestedOnly ? ' | Not Interested Only' : ''} | Records: ${currentFinalRows.length}`;
 
-            doc.setFontSize(14);
-            doc.text('Single Orders Status Report', 40, 34);
-            doc.setFontSize(9);
-            doc.text(`Hierarchy: ${pathText}`, 40, 50);
-            doc.text(filterSummary, 40, 63);
+            const rowsHtml = currentFinalRows.map((p, idx) => `
+                <tr>
+                    <td>${idx + 1}</td>
+                    <td>${escHtml(p.registerNo || '-')}</td>
+                    <td>${escHtml(p.patientName || '-')}</td>
+                    <td>${escHtml(p.mobileNumber || '-')}</td>
+                    <td>${escHtml(p.state || '-')}</td>
+                    <td>${escHtml(p.district || '-')}</td>
+                    <td>${escHtml(p.diseaseName || '-')}</td>
+                    <td>${escHtml(`${p.foName || '-'} (${p.foUserId || '-'})${p.referrerPosition ? ' - ' + p.referrerPosition : ''}`)}</td>
+                    <td>${escHtml(formatHierarchyPlain(p))}</td>
+                    <td>${escHtml(p.trackingId || '-')}</td>
+                    <td>${escHtml(p.rawStatus || 'Pending')}</td>
+                    <td>${escHtml(p.deliveredDate || '-')}</td>
+                    <td>${escHtml(p.createdAt || '-')}</td>
+                </tr>
+            `).join('');
 
-            const headers = [['#', 'Reg No.', 'Patient Name', 'Mobile', 'State', 'District', 'Disease', 'Referrer', 'Hierarchy Chain', 'Tracking ID', 'Delivery Status', 'Delivered On', 'Applied On']];
-            const body = currentFinalRows.map((p, idx) => [
-                idx + 1,
-                p.registerNo || '-',
-                p.patientName || '-',
-                p.mobileNumber || '-',
-                p.state || '-',
-                p.district || '-',
-                p.diseaseName || '-',
-                `${p.foName || '-'} (${p.foUserId || '-'})${p.referrerPosition ? ' - ' + p.referrerPosition : ''}`,
-                formatHierarchyPlain(p),
-                p.trackingId || '-',
-                p.rawStatus || 'Pending',
-                p.deliveredDate || '-',
-                p.createdAt || '-'
-            ]);
+            const printWin = window.open('', '_blank', 'width=1200,height=800');
+            if (!printWin) {
+                alert('Please allow popups for this site to download PDF.');
+                return;
+            }
 
-            doc.autoTable({
-                startY: 74,
-                head: headers,
-                body,
-                styles: { fontSize: 7, cellPadding: 3, overflow: 'linebreak' },
-                headStyles: { fillColor: [37, 99, 235], textColor: 255, fontSize: 7.5 },
-                margin: { left: 28, right: 28 }
-            });
-
-            doc.save(getExportFilename('pdf'));
+            printWin.document.write(`<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <title>${escHtml(getExportFilename('pdf').replace('.pdf', ''))}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        @page { size: A4 landscape; margin: 10mm; }
+        body { font-family: 'Noto Sans Devanagari', 'Segoe UI', Arial, sans-serif; color: #0f172a; margin: 0; padding: 12px; font-size: 10px; }
+        h2 { margin: 0 0 4px 0; font-size: 16px; }
+        .meta { margin: 0 0 2px 0; font-size: 10px; color: #334155; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #cbd5e1; padding: 4px 5px; text-align: left; vertical-align: top; word-break: break-word; }
+        th { background: #2563eb; color: #ffffff; font-weight: 600; font-size: 9.5px; }
+        tr:nth-child(even) td { background: #f8fafc; }
+    </style>
+</head>
+<body>
+    <h2>Single Orders Status Report</h2>
+    <p class="meta"><strong>Hierarchy:</strong> ${escHtml(pathText)}</p>
+    <p class="meta">${escHtml(filterSummary)}</p>
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Reg No.</th>
+                <th>Patient Name</th>
+                <th>Mobile</th>
+                <th>State</th>
+                <th>District</th>
+                <th>Disease</th>
+                <th>Referrer</th>
+                <th>Hierarchy Chain</th>
+                <th>Tracking ID</th>
+                <th>Delivery Status</th>
+                <th>Delivered On</th>
+                <th>Applied On</th>
+            </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+    </table>
+    <script>
+        window.onload = function () {
+            setTimeout(function () {
+                window.print();
+            }, 400);
+        };
+    <\/script>
+</body>
+</html>`);
+            printWin.document.close();
         });
 
         document.getElementById('downloadExcelBtn').addEventListener('click', () => {
