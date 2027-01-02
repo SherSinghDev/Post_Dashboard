@@ -15,9 +15,20 @@
                     <div>
                         <h3 class="mb-1 fw-bold"><i class="fas fa-wallet text-primary me-2"></i>Salary Data (Single Order Users)</h3>
                         <p class="text-muted mb-0">
-                            Total commission earned, current month (<%= currentMonthLabel %>) delivered orders, and expandable commission history per user.
+                            Commission earned, delivered orders (<%= currentMonthLabel %>), and expandable commission history per user.
                         </p>
                     </div>
+                    <form method="GET" action="/users/admin/salary-data" class="d-flex align-items-center gap-2 flex-wrap">
+                        <label for="salaryMonthSelect" class="small fw-semibold mb-0" style="color: #cbd5e1;">
+                            <i class="fas fa-calendar-alt text-info me-1"></i> Month:
+                        </label>
+                        <select id="salaryMonthSelect" name="month" class="form-select form-select-sm" style="width: auto; min-width: 170px;" onchange="this.form.submit()">
+                            <option value="all" <%= (typeof selectedMonthKey !== 'undefined' && selectedMonthKey === 'all') ? 'selected' : '' %>>All Time</option>
+                            <% (typeof monthOptions !== 'undefined' ? monthOptions : []).forEach(opt => { %>
+                                <option value="<%= opt.key %>" <%= (typeof selectedMonthKey !== 'undefined' && selectedMonthKey === opt.key) ? 'selected' : '' %>><%= opt.label %></option>
+                            <% }) %>
+                        </select>
+                    </form>
                 </div>
 
                 <!-- Summary Cards -->

@@ -1234,18 +1234,56 @@ router.get('/admin/salary-data', async (req, res) => {
             ? await CommissionHistory.find({ recipientId: { $in: userIds } }).sort({ createdAt: -1 }).lean()
             : [];
 
+        // 2. Determine selected month (?month=YYYY-MM or 'all'; defaults to current month)
+        const now = new Date();
+        const defaultMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        const rawMonthQuery = String(req.query.month || '').trim();
+        const isAllTime = rawMonthQuery.toLowerCase() === 'all';
+        const isValidYm = /^\d{4}-\d{2}$/.test(rawMonthQuery);
+        const selectedMonthKey = isAllTime ? 'all' : (isValidYm ? rawMonthQuery : defaultMonthKey);
+
+        const formatMonthLabel = (ym) => {
+            if (ym === 'all') return 'All Time';
+            const [y, m] = ym.split('-').map(Number);
+            const d = new Date(y, m - 1, 1);
+            return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+        };
+        const currentMonthLabel = formatMonthLabel(selectedMonthKey);
+
+        // Build selectable month list (last 12 months + any active months in commission history)
+        const monthSet = new Set();
+        for (let i = 0; i < 12; i++) {
+            const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+            monthSet.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+        }
+        for (const c of allCommissions) {
+            if (c.createdAt) {
+                const d = new Date(c.createdAt);
+                monthSet.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+            }
+        }
+        if (isValidYm) monthSet.add(rawMonthQuery);
+        const monthOptions = Array.from(monthSet)
+            .sort((a, b) => b.localeCompare(a))
+            .map(key => ({
+                key,
+                label: key === defaultMonthKey ? `${formatMonthLabel(key)} (Current)` : formatMonthLabel(key)
+            }));
+
         const commByUserId = new Map();
         for (const c of allCommissions) {
+            if (!isAllTime) {
+                const d = c.createdAt ? new Date(c.createdAt) : null;
+                if (!d) continue;
+                const cYm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+                if (cYm !== selectedMonthKey) continue;
+            }
             const key = String(c.recipientId);
             if (!commByUserId.has(key)) commByUserId.set(key, []);
             commByUserId.get(key).push(c);
         }
 
-        // 2. Build active singleorder network graph for current-month delivered orders (matches singleOrderNetworkService)
-        const now = new Date();
-        const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-        const currentMonthLabel = now.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+        const currentMonthKey = selectedMonthKey;
 
         const activeSingleOrderUsers = singleOrderUsers.filter(u => !u.isSuspended);
         const childrenByParentId = new Map();
@@ -1296,7 +1334,7 @@ router.get('/admin/salary-data', async (req, res) => {
             if (refKey) {
                 deliveredAllTimeByRefKey.set(refKey, (deliveredAllTimeByRefKey.get(refKey) || 0) + 1);
             }
-            if (ym === currentMonthKey) {
+            if (isAllTime || ym === currentMonthKey) {
                 if (refKey && activeFieldOfficerRefKeys.has(refKey)) {
                     totalCurrentMonthDeliveredAll++;
                 }
@@ -1392,6 +1430,8 @@ router.get('/admin/salary-data', async (req, res) => {
             salaryUsers,
             positionsList,
             currentMonthLabel,
+            selectedMonthKey,
+            monthOptions,
             grandTotalCommission,
             totalCurrentMonthDeliveredAll
         });
