@@ -1285,7 +1285,8 @@ router.get('/admin/salary-data', async (req, res) => {
 
         const currentMonthKey = selectedMonthKey;
 
-        const activeSingleOrderUsers = singleOrderUsers.filter(u => !u.isSuspended);
+        // Include suspended singleorder users too so delivered counts match Single Orders Status & Commission History
+        const activeSingleOrderUsers = singleOrderUsers;
         const childrenByParentId = new Map();
         const childrenByRefStr = new Map();
 
