@@ -125,18 +125,30 @@ router.post('/login', async (req, res) => {
         else {
             let prevUser = await User.findOne({ email })
             if (prevUser) {
-                // Suspension logic for stockorder users
-                if (prevUser.type === 'stockorder') {
-                    const { getUserInactivityDetails } = require('../../services/inactivityService');
-                    const inactivityDetails = await getUserInactivityDetails(prevUser);
+                // Suspension check for all non-Admin users (singleorder, stockorder, etc.)
+                if (prevUser.role !== 'Admin') {
+                    if (prevUser.type === 'stockorder') {
+                        const { getUserInactivityDetails } = require('../../services/inactivityService');
+                        const inactivityDetails = await getUserInactivityDetails(prevUser);
 
-                    if (prevUser.isSuspended || (inactivityDetails && inactivityDetails.isSuspensionDue)) {
-                        if (!prevUser.isSuspended) {
-                            prevUser.isSuspended = true;
-                            await prevUser.save();
+                        if (prevUser.isSuspended || (inactivityDetails && inactivityDetails.isSuspensionDue)) {
+                            if (!prevUser.isSuspended) {
+                                prevUser.isSuspended = true;
+                                await prevUser.save();
+                            }
+                            const inactiveDays = inactivityDetails ? inactivityDetails.inactiveDays : 60;
+                            const msg = (inactivityDetails && inactivityDetails.isSuspensionDue)
+                                ? `Your account is suspended due to ${inactiveDays} days of inactivity (no patient forms referred or stock transactions created). Please contact admin for more information.`
+                                : `Your account is suspended (User ID: ${prevUser.userId || 'N/A'}). Please contact admin for more information.`;
+                            return res.json({ login: false, isSuspended: true, message: msg });
                         }
-                        const inactiveDays = inactivityDetails ? inactivityDetails.inactiveDays : 60;
-                        return res.json({ login: false, message: `Your account is suspended due to ${inactiveDays} days of inactivity (no patient forms referred or stock transactions created). Please contact admin for more information.` });
+                    } else if (prevUser.isSuspended) {
+                        const reasonText = prevUser.suspensionReason ? ` Reason: ${prevUser.suspensionReason}.` : '';
+                        return res.json({
+                            login: false,
+                            isSuspended: true,
+                            message: `Your account is suspended (User ID: ${prevUser.userId || 'N/A'}).${reasonText} Please contact admin for more information.`
+                        });
                     }
                 }
 
