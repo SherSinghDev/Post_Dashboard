@@ -1416,10 +1416,9 @@ router.get('/admin/single-orders-status', async (req, res) => {
 
         const singleOrderUsers = await Users.find({
             type: { $regex: /^singleorder$/i },
-            role: { $ne: 'Admin' },
-            isSuspended: { $ne: true }
+            role: { $ne: 'Admin' }
         })
-            .select('_id userId name position state district assignedDistrict block city parentUser referredBy referralCode')
+            .select('_id userId name position state district assignedDistrict block city parentUser referredBy referralCode isSuspended')
             .lean();
 
         const byId = new Map();
@@ -1511,6 +1510,7 @@ router.get('/admin/single-orders-status', async (req, res) => {
                     id: String(u._id),
                     userId: uid,
                     name: u.name || 'Unnamed',
+                    isSuspended: Boolean(u.isSuspended),
                     state: stateLabel,
                     district: districtLabel,
                     block: blockLabel,
@@ -1633,6 +1633,7 @@ router.get('/admin/single-orders-status', async (req, res) => {
                 foId: fo ? fo.id : '',
                 foName: fo ? fo.name : 'Unknown',
                 foUserId: fo ? fo.userId : refKey,
+                foSuspended: fo ? Boolean(fo.isSuspended) : false,
                 blockOfficerId: fo ? fo.blockOfficerId : '',
                 blockOfficerName: fo ? fo.blockOfficerName : '',
                 blockOfficerUserId: fo ? fo.blockOfficerUserId : '',
@@ -1710,6 +1711,7 @@ router.get('/admin/single-orders-status', async (req, res) => {
                 foId: '',
                 foName: refUser ? refUser.name : 'Unknown',
                 foUserId: refUser ? (refUser.userId || refKey) : refKey,
+                foSuspended: refUser ? Boolean(refUser.isSuspended) : false,
                 blockOfficerId: blockOfficer ? String(blockOfficer._id) : '',
                 blockOfficerName: blockOfficer ? blockOfficer.name : '',
                 blockOfficerUserId: blockOfficer ? String(blockOfficer.userId || '') : '',

@@ -323,7 +323,7 @@
                 if (shId) return f.stateHeadId === shId;
                 return true;
             });
-            setOptions(fieldEl, list, 'All Field Officers', f => `${f.name} (${f.userId || 'N/A'})`);
+            setOptions(fieldEl, list, 'All Field Officers', f => `${f.name} (${f.userId || 'N/A'})${f.isSuspended ? ' [Suspended]' : ''}`);
         }
 
         function statusBadgeHtml(bucket, rawStatus) {
@@ -440,6 +440,7 @@
                         <td><small>${escHtml(p.diseaseName)}</small></td>
                         <td>
                             <div class="fw-semibold small">${escHtml(p.foName)}</div>
+                            ${p.foSuspended ? '<div class="mt-1"><span class="d-inline-block fw-semibold" style="background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.45); border-radius: 4px; padding: 1px 6px; font-size: 10px;">Suspended</span></div>' : ''}
                             <div class="small text-muted">ID: ${escHtml(p.foUserId)}${p.referrerPosition ? ` &bull; <span style="color:#fdba74;">${escHtml(p.referrerPosition)}</span>` : ''}</div>
                         </td>
                         <td class="small" style="min-width: 190px; color: #cbd5e1;">
